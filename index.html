@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#110920">
+<title>Scroll Oracle</title>
+<meta name="description" content="A swipe-up feed in the style of a short-video app. It asks a few quick questions about phone habits, learns which tone you like (roast, soft, nerdy or chaotic) from your taps and likes, then reveals how many days of your remaining life you will spend on your phone. It ends with a personality type, a plot twist, a share card and a spin-the-wheel for whether to text someone back. Also known as a screen time calculator or phone addiction quiz. Runs in the browser.">
+<style>
+/* Layout: one full-screen card per swipe, a story-style progress bar and a heart on top, content left-aligned in a narrow column. */
+:root {
+  --bg: #110920;
+  --surface: #221539;
+  --surface2: #32204f;
+  --ink: #fff3e8;
+  --muted: #c9bade;
+  --line: rgba(255, 243, 232, 0.18);
+  --roast: #ff5a45;
+  --sweet: #ff9bd2;
+  --nerd: #59dcff;
+  --chaos: #e6ff3d;
+  --on-accent: #1a0d00;
+  --font-display: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", Nunito, "Trebuchet MS", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+button { font-family: inherit; }
+
+/* ambient background */
+.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.blob { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; animation: drift 24s ease-in-out infinite alternate; }
+.b1 { left: -25vmax; top: -20vmax; background: radial-gradient(circle, rgba(255, 90, 69, 0.22), transparent 65%); }
+.b2 { right: -30vmax; top: 25vmax; background: radial-gradient(circle, rgba(89, 220, 255, 0.16), transparent 65%); animation-duration: 30s; }
+.b3 { left: -10vmax; bottom: -35vmax; background: radial-gradient(circle, rgba(255, 155, 210, 0.18), transparent 65%); animation-duration: 36s; }
+@keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6vmax, -4vmax, 0) scale(1.15); } }
+
+/* feed */
+.feed {
+  position: fixed; inset: 0; z-index: 1;
+  overflow-y: auto; overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+}
+.feed::-webkit-scrollbar { display: none; }
+.feed.on-result { scroll-snap-type: y proximity; }
+
+.card {
+  --accent: var(--roast);
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 108px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 36px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.card::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(65% 45% at 95% 5%, rgba(255, 255, 255, 0.08), transparent 70%);
+  background: radial-gradient(65% 45% at 95% 5%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.v-roast { --accent: var(--roast); }
+.v-sweet { --accent: var(--sweet); }
+.v-nerd { --accent: var(--nerd); }
+.v-chaos { --accent: var(--chaos); }
+
+.stage { position: relative; z-index: 1; width: 100%; max-width: 560px; margin-inline: auto; display: flex; flex-direction: column; gap: 22px; }
+.mark { position: absolute; right: -0.08em; bottom: 4%; font-size: min(48vw, 22rem); line-height: 1; opacity: 0.07; pointer-events: none; z-index: 0; }
+
+.chip {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 0.5em;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font: 700 0.74rem/1 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.q { margin: 0; font: 800 clamp(1.75rem, 6.4vw, 2.8rem)/1.06 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.say { margin: 0; font: 700 clamp(1.45rem, 5.2vw, 2.2rem)/1.25 var(--font-display); text-wrap: pretty; }
+.big-emoji { font-size: 4.5rem; line-height: 1; animation: float 3.2s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
+
+.opts { display: grid; gap: 12px; }
+.opt {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; min-height: 62px;
+  padding: 11px 16px 11px 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 1.05rem/1.2 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s;
+}
+.opt:hover { border-color: var(--accent); }
+.opt:active { transform: scale(0.985); }
+.oe { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 13px; background: var(--surface2); font-size: 1.35rem; }
+.opt.picked { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.opt.picked .oe { background: rgba(0, 0, 0, 0.14); }
+.opt:disabled:not(.picked) { opacity: 0.4; cursor: default; }
+.opt:disabled { cursor: default; }
+
+.cta {
+  align-self: flex-start;
+  border: 0; border-radius: 999px;
+  padding: 16px 28px;
+  background: var(--accent); color: var(--on-accent);
+  font: 800 1.05rem/1 var(--font-display);
+  cursor: pointer;
+  box-shadow: 0 12px 30px -12px var(--accent);
+  transition: transform 0.15s;
+}
+.cta:active { transform: scale(0.97); }
+.cta.quiet { background: transparent; color: var(--ink); border: 1.5px solid var(--line); box-shadow: none; }
+
+.dial { display: flex; align-items: center; gap: 16px; }
+.dial-n { min-width: 2.1ch; text-align: center; color: var(--accent); font: 900 clamp(4.5rem, 20vw, 8rem)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.step { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 1.8rem/1 var(--font-display); cursor: pointer; }
+.range { width: 100%; height: 32px; accent-color: var(--accent); }
+.readout { display: flex; align-items: baseline; gap: 10px; }
+.unit { color: var(--muted); font: 700 1.1rem/1 var(--font-display); }
+.tier { margin: 0; color: var(--accent); font: 800 1.35rem/1.2 var(--font-display); }
+.subline { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.swipe { margin: 0; color: var(--muted); font: 700 0.9rem/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* intro */
+.eye { width: 96px; color: var(--ink); --accent: var(--roast); }
+.wordmark { margin: 0; color: var(--muted); font: 800 0.85rem/1 var(--font-body); letter-spacing: 0.24em; text-transform: uppercase; }
+.hero { margin: 0; font: 900 clamp(2.3rem, 9.5vw, 4.2rem)/1.02 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }
+.hero em { font-style: normal; color: var(--roast); }
+.lede { margin: 0; max-width: 34ch; color: var(--muted); font-size: 1.1rem; line-height: 1.45; }
+.modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.modes li { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font: 700 0.85rem/1 var(--font-body); }
+.fine { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+
+/* HUD */
+.hud {
+  position: fixed; z-index: 6; top: 0; left: 0; right: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  padding-bottom: 18px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(var(--bg) 60%, rgba(17, 9, 32, 0));
+  pointer-events: none;
+  --hud-accent: var(--roast);
+}
+.hud > * { pointer-events: auto; max-width: 560px; margin-inline: auto; }
+.segs { display: flex; gap: 4px; }
+.seg { flex: 1; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.seg i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.35s; }
+.seg.done i { width: 100%; }
+.seg.on i { width: 55%; }
+.hud-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; min-height: 44px; }
+.vibe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; color: var(--muted); font: 600 0.8rem/1.2 var(--font-body); }
+.vibe b { color: var(--ink); font-weight: 800; }
+.vibe .pulse { animation: blip 0.6s ease-out; }
+@keyframes blip { 0% { transform: scale(1.25); color: var(--hud-accent); } 100% { transform: scale(1); } }
+.heart { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.heart svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.heart.on { color: var(--hud-accent); border-color: var(--hud-accent); }
+.heart.on svg { fill: currentColor; }
+.pop { position: fixed; z-index: 20; width: 96px; height: 96px; margin: -48px 0 0 -48px; color: var(--hud-accent, var(--roast)); pointer-events: none; animation: pop 0.8s ease-out forwards; }
+.pop svg { width: 100%; height: 100%; fill: currentColor; }
+@keyframes pop { 0% { transform: scale(0.3) rotate(-12deg); opacity: 0; } 25% { transform: scale(1.15) rotate(6deg); opacity: 1; } 100% { transform: translateY(-90px) scale(1); opacity: 0; } }
+
+/* toast + share sheet */
+.toast {
+  position: fixed; z-index: 40;
+  left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  transform: translate(-50%, 20px);
+  max-width: calc(100% - 32px);
+  padding: 12px 18px; border-radius: 999px;
+  background: var(--ink); color: var(--bg);
+  font: 700 0.9rem/1.3 var(--font-body);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.sheet {
+  position: fixed; inset: 0; z-index: 30;
+  display: grid; place-items: center;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(10, 5, 20, 0.88);
+}
+.sheet-in { display: grid; gap: 14px; justify-items: center; max-width: min(420px, 100%); }
+.sheet img { max-width: 100%; max-height: 66vh; border-radius: 20px; border: 1px solid var(--line); }
+.sheet p { margin: 0; color: var(--muted); font-size: 0.95rem; text-align: center; }
+
+/* result */
+.card.k-result { height: auto; min-height: 100%; justify-content: flex-start; overflow: visible; user-select: text; -webkit-user-select: text; padding-top: calc(env(safe-area-inset-top, 0px) + 32px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 64px); }
+.result-in { position: relative; z-index: 1; width: 100%; max-width: 560px; margin-inline: auto; display: flex; flex-direction: column; gap: 22px; }
+.r-intro { margin: 0; font: 700 1.2rem/1.35 var(--font-display); }
+.r-hero { padding: 22px 20px; border-radius: 26px; background: var(--surface); border: 1.5px solid var(--accent); box-shadow: 0 24px 60px -30px var(--accent); }
+.r-k { color: var(--muted); font: 700 0.82rem/1.3 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
+.r-num { margin: 6px 0; color: var(--accent); font: 900 clamp(4rem, 19vw, 7.5rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.r-sub { color: var(--muted); font-size: 1rem; line-height: 1.4; }
+.persona { display: flex; gap: 16px; align-items: flex-start; }
+.p-e { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 20px; background: var(--surface2); font-size: 2.2rem; }
+.persona h3 { margin: 0 0 4px; font: 800 1.45rem/1.15 var(--font-display); }
+.persona p { margin: 0; color: var(--muted); line-height: 1.45; }
+.verdict { margin: 0; font: 700 1.1rem/1.4 var(--font-display); }
+.twist { padding: 18px; border-radius: 22px; background: var(--accent); color: var(--on-accent); }
+.twist h3 { margin: 0 0 6px; font: 900 0.8rem/1 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; }
+.twist p { margin: 0; font: 800 1.3rem/1.3 var(--font-display); }
+.eq { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.eq div { padding: 14px 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.eq b { display: block; font: 900 1.35rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.eq span { display: block; margin-top: 6px; color: var(--muted); font-size: 0.8rem; line-height: 1.3; }
+.sec h3 { margin: 0 0 10px; color: var(--muted); font: 800 0.8rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; }
+.noticed { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.noticed li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.4; }
+.noticed .ne { flex: none; width: 1.6em; text-align: center; }
+.bars { display: grid; gap: 9px; }
+.bar { display: grid; grid-template-columns: 6.2em 1fr 3em; align-items: center; gap: 10px; font: 700 0.9rem/1 var(--font-body); }
+.bar-t { height: 10px; border-radius: 10px; background: var(--line); overflow: hidden; }
+.bar-t i { display: block; height: 100%; border-radius: 10px; background: var(--accent); }
+.bar-v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.wheel-sec { padding-top: 10px; border-top: 1px solid var(--line); }
+.wheel-sec h3 { margin: 18px 0 4px; font: 800 1.5rem/1.15 var(--font-display); }
+.wheel-sec .subline { margin-bottom: 16px; }
+.wheel-wrap { position: relative; width: min(320px, 100%); margin: 8px auto 18px; }
+.wheel-wrap canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.wheel-pin { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 28px solid var(--ink); z-index: 2; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
+.wheel-out { min-height: 4.5em; text-align: center; }
+.wheel-out b { display: block; font: 900 1.6rem/1.2 var(--font-display); color: var(--accent); }
+.wheel-out span { display: block; margin-top: 6px; color: var(--muted); line-height: 1.4; }
+.wheel-ctl { display: flex; justify-content: center; margin-bottom: 14px; }
+.wheel-ctl .cta { align-self: center; }
+.cta:disabled { opacity: 0.55; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+
+<header class="hud" id="hud" hidden>
+  <div class="segs" id="segs" aria-hidden="true"></div>
+  <div class="hud-row">
+    <div class="vibe" id="vibe" aria-live="polite"></div>
+    <button class="heart" id="heartBtn" type="button" aria-pressed="false" aria-label="Like this card">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="feed" id="feed" tabindex="-1">
+  <section class="card intro v-roast" id="intro" aria-label="Welcome">
+    <div class="stage">
+      <svg class="eye" viewBox="0 0 120 80" aria-hidden="true">
+        <path d="M4 40C24 8 96 8 116 40C96 72 24 72 4 40Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+        <rect x="47" y="19" width="26" height="42" rx="7" fill="var(--roast)"/>
+        <circle cx="60" cy="54" r="2.6" fill="var(--bg)"/>
+        <rect x="55" y="24" width="10" height="2.6" rx="1.3" fill="var(--bg)"/>
+      </svg>
+      <p class="wordmark">Scroll Oracle</p>
+      <h1 class="hero">How many days of your life will <em>your phone</em> take?</h1>
+      <p class="lede">Swipe through a few quick cards. The oracle watches what you tap, learns which jokes you like, then tells you the number.</p>
+      <ul class="modes" aria-label="The four modes the oracle can pick from">
+        <li>🔥 Roast</li><li>💖 Soft</li><li>📊 Nerd</li><li>🌀 Chaos</li>
+      </ul>
+      <button class="cta" id="startBtn" type="button">Start scrolling ↑</button>
+      <p class="fine">Everything runs on your device. Nothing you tap is sent or saved anywhere.</p>
+    </div>
+    <span class="mark" aria-hidden="true">📱</span>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Your share card" hidden>
+  <div class="sheet-in">
+    <img id="shareImg" alt="Your result as an image card">
+    <p>Press and hold the image on a phone, or right-click it on a computer, to save it.</p>
+    <button class="cta quiet" id="sheetClose" type="button">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+//#logic-start
+var LIFESPAN = 82;
+var VOICES = ['roast', 'sweet', 'nerd', 'chaos'];
+var PRIORITY = ['ghost', 'anxious', 'night', 'hoard', 'overthink', 'monk', 'doom', 'early', 'snooze', 'eager', 'squad', 'tidy', 'planner'];
+
+function compute(age, hours) {
+  var a0 = Number(age), h0 = Number(hours);
+  var a = Math.min(90, Math.max(8, isFinite(a0) ? a0 : 24));
+  var h = Math.min(16, Math.max(0.5, isFinite(h0) ? h0 : 5));
+  var remYears = Math.max(LIFESPAN - a, 4);
+  var hoursTotal = remYears * 365 * h;
+  var days = Math.round(hoursTotal / 24);
+  return {
+    age: a, hours: h, remYears: remYears, hoursTotal: hoursTotal, days: days,
+    years: days / 365,
+    pct: Math.min(100, Math.round(h / 16 * 100)),
+    regained: Math.round(remYears * 365 / 24),
+    week: Math.round(h * 7 * 10) / 10,
+    daysYear: Math.round(h * 365 / 24),
+    hoursYear: Math.round(h * 365),
+    movies: Math.round(hoursTotal / 2),
+    books: Math.round(hoursTotal / 6),
+    laps: Math.round(hoursTotal / 8015 * 10) / 10
+  };
+}
+function pickVoice(taste, seen, rnd) {
+  rnd = rnd || Math.random;
+  var w = VOICES.map(function (v) { return seen[v] === 0 ? 3 : Math.pow(taste[v], 2); });
+  var total = w.reduce(function (a, b) { return a + b; }, 0);
+  var r = rnd() * total;
+  for (var i = 0; i < VOICES.length; i++) { r -= w[i]; if (r <= 0) return VOICES[i]; }
+  return VOICES[VOICES.length - 1];
+}
+function topVoice(taste) {
+  var best = VOICES[0];
+  VOICES.forEach(function (v) { if (taste[v] > taste[best]) best = v; });
+  return best;
+}
+function pickPersonaKey(traits, hours) {
+  var best = null, score = 0;
+  PRIORITY.forEach(function (k) { var s = traits[k] || 0; if (s > score) { score = s; best = k; } });
+  if (best) return best;
+  if (hours >= 8) return 'screen';
+  if (hours <= 3) return 'unicorn';
+  return 'casual';
+}
+function tierFor(h) {
+  if (h <= 2) return 'Rare unicorn';
+  if (h <= 4) return 'Healthy human';
+  if (h <= 7) return 'Medium rare';
+  if (h <= 10) return 'Well done';
+  return 'Charcoal';
+}
+function shuffle(arr, rnd) {
+  rnd = rnd || Math.random;
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(rnd() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+//#logic-end
+
+var VM = {
+  roast: { label: 'Roast mode', name: 'Roast', emoji: '🔥', hex: '#ff5a45' },
+  sweet: { label: 'Soft mode', name: 'Soft', emoji: '💖', hex: '#ff9bd2' },
+  nerd: { label: 'Nerd mode', name: 'Nerd', emoji: '📊', hex: '#59dcff' },
+  chaos: { label: 'Chaos mode', name: 'Chaos', emoji: '🌀', hex: '#e6ff3d' }
+};
+var PLAN = ['age', 'hours', 'week', 'q', 'q', 'year', 'q', 'q', 'tease', 'result'];
+
+var AGE_Q = {
+  roast: 'First, your age. Don’t lie, the oracle can smell it.',
+  sweet: 'To begin, how many birthdays have you celebrated so far?',
+  nerd: 'Input required: your age in whole years.',
+  chaos: 'State your age, mortal, so the phone gods may begin.'
+};
+var HOURS_Q = {
+  roast: 'Daily screen time. The real number, not the one you tell your mother.',
+  sweet: 'On an average day, how long do you spend with your phone?',
+  nerd: 'Average daily screen time, in hours. Your settings app knows.',
+  chaos: 'How many hours a day does the little glowing rectangle own you?'
+};
+
+var QUESTIONS = [
+  { id: 'wake', emoji: '⏰', v: {
+      roast: 'The first thing your hand grabs before your eyes even open. Be honest.',
+      sweet: 'Gently now… what do you reach for when the day begins?',
+      nerd: 'Morning protocol: which object do you touch first after waking?',
+      chaos: 'A goblin is sitting on your chest at dawn. You grab…' },
+    opts: [['📱', 'My phone, obviously', { early: 2 }], ['🚽', 'Bathroom, then phone', { early: 1 }], ['😴', 'Snooze. Nine times.', { snooze: 2 }], ['🧘', 'Nothing. I am a monk.', { monk: 2 }]] },
+  { id: 'battery', emoji: '🔋', v: {
+      roast: 'Your battery percentage, right now. “I’ll charge it later” is not an answer.',
+      sweet: 'How is your phone’s battery feeling at the moment?',
+      nerd: 'Report the current state of charge of your device.',
+      chaos: 'Your battery is a tiny heart. Its rhythm right now:' },
+    opts: [['🪫', 'Under 15%. Living dangerously', { anxious: 2 }], ['🟡', 'Around half', { anxious: 1 }], ['🟢', 'Mostly full', { planner: 1 }], ['🔌', '100%. I am a planner.', { planner: 2 }]] },
+  { id: 'notif', emoji: '🔔', v: {
+      roast: 'Unread notifications. Don’t look away, count them.',
+      sweet: 'How are your notifications doing today?',
+      nerd: 'Estimate your current unread notification count.',
+      chaos: 'Your notifications are a dragon’s hoard. How big is the pile?' },
+    opts: [['✨', 'Zero. Inbox zero is my religion', { tidy: 2 }], ['📚', 'A few dozen', { tidy: 1 }], ['🐉', '999+ and growing', { hoard: 2 }], ['🔕', 'All off. Peace.', { monk: 1 }]] },
+  { id: 'text', emoji: '💬', v: {
+      roast: 'They text “we need to talk”. Your move, coward.',
+      sweet: 'Someone you care about writes “can we talk?” What do you do?',
+      nerd: 'Incoming message: “we need to talk”. Select a response strategy.',
+      chaos: 'A text arrives: “we need to talk”. The moon turns red. You…' },
+    opts: [['⚡', 'Reply in four seconds', { eager: 2 }], ['✍️', 'Write 11 drafts, send none', { overthink: 2 }], ['👻', 'Seen. Silence. Mystery.', { ghost: 2 }], ['📞', 'Call my best friend first', { squad: 2 }]] },
+  { id: 'public', emoji: '🚶', v: {
+      roast: 'When did you last walk outside without checking your phone? Take your time.',
+      sweet: 'When did you last take a walk with no phone in your hand?',
+      nerd: 'Date of last recorded phone-free walk outdoors:',
+      chaos: 'The street has a pole in it. When were you last not looking at your screen?' },
+    opts: [['🌤️', 'Today, and I’m proud', { monk: 1 }], ['🗓️', 'This week, maybe', {}], ['🤷', 'Honestly, can’t remember', { doom: 2 }], ['🚧', 'Never. I’d walk into a pole.', { doom: 2 }]] },
+  { id: 'night', emoji: '🌙', v: {
+      roast: '1 a.m. You say “just one more video”. How many videos later are you?',
+      sweet: 'It’s very late. “One more video” turns into…?',
+      nerd: 'At 1 a.m., how many videos does “just one more” average for you?',
+      chaos: 'The clock hits 1 a.m. and a voice whispers “one more video”. Final count:' },
+    opts: [['1️⃣', 'Just one. I swear.', {}], ['5️⃣', 'About five', { night: 1 }], ['🔟', 'Twenty, at least', { night: 2 }], ['🌅', 'I watched the sunrise', { night: 2 }]] }
+];
+var QMAP = {};
+QUESTIONS.forEach(function (q) { QMAP[q.id] = q; });
+
+var INTERLUDES = {
+  week: { emoji: '💼', v: {
+    roast: function (s) { return fmt(s.week) + ' hours a week. That’s a part-time job with no salary and no holidays.'; },
+    sweet: function (s) { return fmt(s.week) + ' hours a week together with your phone. Let’s see what that adds up to 💛'; },
+    nerd: function (s) { return fmt(s.week) + ' h/week × 52 weeks = ' + fmt(s.hoursYear) + ' h/year. Remember this number.'; },
+    chaos: function (s) { return fmt(s.week) + ' hours a week. Somewhere, a medieval peasant just fainted.'; } } },
+  year: { emoji: '📆', v: {
+    roast: function (s) { return fmt(s.daysYear) + ' full days every single year. No sleep, no food, just scrolling. Impressive, honestly.'; },
+    sweet: function (s) { return 'Each year, ' + fmt(s.daysYear) + ' whole days drift by inside that tiny screen. Mostly cat videos, probably.'; },
+    nerd: function (s) { return fmt(s.daysYear) + ' days a year is ' + (s.daysYear / 365 * 100).toFixed(1) + '% of every calendar year, spent on a screen.'; },
+    chaos: function (s) { return fmt(s.daysYear) + ' days a year. You could have built a very small boat and left.'; } } },
+  tease: { emoji: '🔮', v: {
+    roast: function () { return 'Your result is ready. It’s… a lot. Swipe up if you’re brave.'; },
+    sweet: function () { return 'Your result is ready. Whatever the number, you’re doing okay. Swipe up 💫'; },
+    nerd: function () { return 'Computation complete. Result: significant. Swipe to render.'; },
+    chaos: function () { return 'The oracle has spoken. It is shouting. Swipe up to hear it.'; } } }
+};
+
+var PERSONAS = {
+  ghost: { name: 'The Seen-Zone Phantom', emoji: '👻', desc: 'You read it instantly and reply never. Messages go in. Nothing comes out.' },
+  anxious: { name: 'The Low-Battery Gambler', emoji: '🪫', desc: 'You live at 7% and call it a lifestyle. Chargers fear you.' },
+  night: { name: 'The Midnight Doomscroller', emoji: '🌙', desc: 'Your best content hours begin when everyone sensible has stopped.' },
+  hoard: { name: 'The Notification Dragon', emoji: '🐉', desc: 'You sit on a glittering pile of unread alerts and you are not sharing.' },
+  overthink: { name: 'The Draft Folder Poet', emoji: '✍️', desc: 'Eleven beautiful replies written. Zero sent. A tragic masterpiece.' },
+  monk: { name: 'The Suspicious Monk', emoji: '🧘', desc: 'You claim inner peace. The screen time has questions.' },
+  doom: { name: 'The Pole Walker', emoji: '🚶', desc: 'You navigate the city by peripheral vision and luck.' },
+  early: { name: 'The Dawn Scroller', emoji: '🌅', desc: 'The sun rises. Your thumb rises faster.' },
+  snooze: { name: 'The Snooze Strategist', emoji: '⏰', desc: 'You treat alarms as a negotiation. The alarm usually loses.' },
+  eager: { name: 'The Instant Replier', emoji: '⚡', desc: 'The typing bubbles appear before the message has finished arriving.' },
+  squad: { name: 'The Group Chat Senator', emoji: '🗳️', desc: 'No decision is final until the group chat has voted.' },
+  tidy: { name: 'The Inbox Zero Monk', emoji: '✨', desc: 'Unread badges make you itch. Your phone is suspiciously clean.' },
+  planner: { name: 'The Fully Charged Planner', emoji: '🔋', desc: 'Always at 100%, always prepared. You probably own a spare cable.' },
+  screen: { name: 'The Screen Dragon', emoji: '🐲', desc: 'Your phone is less a device and more a limb. A very bright limb.' },
+  unicorn: { name: 'The Rare Unicorn', emoji: '🦄', desc: 'Barely any screen time. Scientists would like a word with you.' },
+  casual: { name: 'The Casual Scroller', emoji: '🙂', desc: 'Not too much, not too little. Suspiciously balanced.' }
+};
+
+var TONE_INTRO = {
+  roast: function (n) { return 'I watched you for ' + n + ' cards. Here’s the damage.'; },
+  sweet: function () { return 'Thank you for sharing with me. Here’s your little story.'; },
+  nerd: function (n) { return 'Analysis complete across ' + n + ' data points. Confidence: suspiciously high.'; },
+  chaos: function () { return 'The oracle awakens. The prophecy is, sadly, numeric.'; }
+};
+var TONE_VERDICT = {
+  roast: function (s) { return 'Verdict: ' + s.years.toFixed(1) + ' years of thumb workouts. Your thumbs are jacked. Your sunsets are not.'; },
+  sweet: function (s) { return 'Verdict: you’re doing okay. Small changes add up, and you have about ' + s.remYears + ' lovely years ahead.'; },
+  nerd: function (s) { return 'Verdict: ' + s.pct + '% of your waking hours are screen time. One hour less a day recovers ' + fmt(s.regained) + ' days.'; },
+  chaos: function () { return 'Verdict: the phone is winning, but the phone has no legs. Go for a walk and watch it panic.'; }
+};
+
+var WHEEL = [
+  { t: 'Text back now', e: '📲', l: 'Do it before you invent a reason not to.' },
+  { t: 'Wait 3 hours', e: '⏳', l: 'Mystery has a price, and it is exactly three hours.' },
+  { t: 'Send a meme', e: '🐸', l: 'Say nothing. Say everything.' },
+  { t: 'Leave it on read', e: '👀', l: 'Bold. Powerful. Possibly cruel.' },
+  { t: 'Call instead', e: '☎️', l: 'Yes, with your actual voice. Deep breath.' },
+  { t: 'Sleep on it', e: '😴', l: 'Tomorrow-you has better ideas and more battery.' },
+  { t: 'Ask a friend first', e: '🧑‍🤝‍🧑', l: 'The group chat shall decide.' },
+  { t: 'Reply with “k”', e: '💀', l: 'The shortest way to start a very long argument.' }
+];
+var WCOL = ['#ff7a5c', '#ffb3df', '#7fe5ff', '#eaff6a', '#ff9f4a', '#b8a2ff', '#7ff0b0', '#ffd84d'];
+
+function fmt(n) { return Number(n).toLocaleString(); }
+function fmtH(h) { return String(h).replace(/\.0$/, ''); }
+function $(id) { return document.getElementById(id); }
+
+var feed = $('feed'), hud = $('hud'), segsEl = $('segs'), vibeEl = $('vibe'), heartBtn = $('heartBtn');
+var toastEl = $('toast'), sheet = $('sheet'), shareImg = $('shareImg');
+
+var S = {
+  started: false, age: 24, hours: 5,
+  taste: { roast: 1, sweet: 1, nerd: 1, chaos: 1 },
+  seen: { roast: 0, sweet: 0, nerd: 0, chaos: 0 },
+  traits: {}, answers: {}, liked: 0, viewed: 0,
+  cards: [], current: null,
+  qOrder: shuffle(QUESTIONS.slice()), qUsed: 0,
+  battery: null, charging: false, last: null
+};
+
+try {
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function (b) { S.battery = Math.round(b.level * 100); S.charging = !!b.charging; }, function () {});
+  }
+} catch (e) {}
+
+var toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+}
+
+/* ---------- algorithm HUD ---------- */
+function buildSegs() {
+  segsEl.innerHTML = PLAN.map(function () { return '<div class="seg"><i></i></div>'; }).join('');
+}
+function updateSegs() {
+  var cur = S.current ? S.current.i : -1;
+  var kids = segsEl.children;
+  for (var i = 0; i < kids.length; i++) {
+    kids[i].className = 'seg' + (i < cur ? ' done' : (i === cur ? ' on' : ''));
+  }
+}
+function updateVibe() {
+  var sum = VOICES.reduce(function (a, v) { return a + S.taste[v]; }, 0);
+  var sorted = VOICES.slice().sort(function (a, b) { return S.taste[b] - S.taste[a]; });
+  var spread = S.taste[sorted[0]] - S.taste[sorted[3]];
+  if (spread < 0.3) {
+    vibeEl.innerHTML = 'The oracle is learning you…';
+  } else {
+    vibeEl.innerHTML = 'Learning you: ' + sorted.slice(0, 2).map(function (v) {
+      return '<b>' + VM[v].emoji + ' ' + VM[v].name + ' ' + Math.round(S.taste[v] / sum * 100) + '%</b>';
+    }).join(' ');
+  }
+  vibeEl.classList.remove('pulse'); void vibeEl.offsetWidth; vibeEl.classList.add('pulse');
+}
+function setHudAccent(v) { hud.style.setProperty('--hud-accent', 'var(--' + v + ')'); }
+
+/* ---------- cards ---------- */
+function chip(c) {
+  return '<span class="chip"><span aria-hidden="true">' + VM[c.voice].emoji + '</span>' + VM[c.voice].label + '</span>';
+}
+function shell(c, extra) {
+  var sec = document.createElement('section');
+  sec.className = 'card v-' + c.voice + ' k-' + c.kind + (extra ? ' ' + extra : '');
+  sec.setAttribute('data-i', String(c.i));
+  sec.setAttribute('aria-label', 'Card ' + (c.i + 1) + ' of ' + PLAN.length);
+  return sec;
+}
+function makeCard(i, prev) {
+  var kind = PLAN[i];
+  var c = { i: i, kind: kind, qid: prev ? prev.qid : null, entered: false, answered: false, liked: false, scored: false, rendered: false, t0: 0 };
+  c.voice = kind === 'result' ? topVoice(S.taste) : pickVoice(S.taste, S.seen);
+  if (kind === 'q' && !c.qid) { c.qid = S.qOrder[S.qUsed % S.qOrder.length].id; S.qUsed++; }
+  c.el = buildCardEl(c);
+  return c;
+}
+function buildCardEl(c) {
+  switch (c.kind) {
+    case 'age': return ageCard(c);
+    case 'hours': return hoursCard(c);
+    case 'q': return questionCard(c);
+    case 'week': case 'year': case 'tease': return interludeCard(c);
+    default: return resultShell(c);
+  }
+}
+function ageCard(c) {
+  var sec = shell(c);
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + AGE_Q[c.voice] + '</h2>' +
+    '<div class="dial"><button class="step" type="button" data-d="-1" aria-label="One year younger">−</button>' +
+    '<output class="dial-n" id="ageOut" for="ageRange">' + S.age + '</output>' +
+    '<button class="step" type="button" data-d="1" aria-label="One year older">+</button></div>' +
+    '<input class="range" id="ageRange" type="range" min="8" max="90" step="1" value="' + S.age + '" aria-label="Your age in years">' +
+    '<button class="cta" type="button" data-act="ok">That’s me</button></div><span class="mark" aria-hidden="true">🎂</span>';
+  var range = sec.querySelector('#ageRange'), out = sec.querySelector('#ageOut');
+  function set(v) { v = Math.max(8, Math.min(90, v)); S.age = v; range.value = v; out.textContent = v; }
+  range.addEventListener('input', function () { set(+range.value); });
+  sec.querySelectorAll('.step').forEach(function (b) { b.addEventListener('click', function () { set(S.age + (+b.getAttribute('data-d'))); }); });
+  sec.querySelector('[data-act="ok"]').addEventListener('click', function () { markAnswered(c); });
+  return sec;
+}
+function hoursCard(c) {
+  var sec = shell(c);
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + HOURS_Q[c.voice] + '</h2>' +
+    '<div class="readout"><output class="dial-n" id="hrOut" for="hrRange">' + fmtH(S.hours) + '</output><span class="unit">hours a day</span></div>' +
+    '<p class="tier" id="tier">' + tierFor(S.hours) + '</p>' +
+    '<p class="subline" id="weekLine">' + fmtH(Math.round(S.hours * 7 * 10) / 10) + ' hours a week</p>' +
+    '<input class="range" id="hrRange" type="range" min="1" max="16" step="0.5" value="' + S.hours + '" aria-label="Hours on your phone per day">' +
+    '<button class="cta" type="button" data-act="ok">That’s the truth</button></div><span class="mark" aria-hidden="true">⏳</span>';
+  var range = sec.querySelector('#hrRange'), out = sec.querySelector('#hrOut'), tier = sec.querySelector('#tier'), wk = sec.querySelector('#weekLine');
+  function set(v) {
+    S.hours = v; out.textContent = fmtH(v); tier.textContent = tierFor(v);
+    wk.textContent = fmtH(Math.round(v * 7 * 10) / 10) + ' hours a week';
+  }
+  range.addEventListener('input', function () { set(+range.value); });
+  range.addEventListener('change', function () { refreshNext(); });
+  sec.querySelector('[data-act="ok"]').addEventListener('click', function () { markAnswered(c); });
+  return sec;
+}
+function questionCard(c) {
+  var q = QMAP[c.qid];
+  var sec = shell(c);
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + q.v[c.voice] + '</h2>' +
+    '<div class="opts" role="group" aria-label="Answers">' + q.opts.map(function (o, k) {
+      return '<button class="opt" type="button" data-k="' + k + '"><span class="oe" aria-hidden="true">' + o[0] + '</span><span>' + o[1] + '</span></button>';
+    }).join('') + '</div></div><span class="mark" aria-hidden="true">' + q.emoji + '</span>';
+  sec.querySelectorAll('.opt').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (c.answered) return;
+      var k = +b.getAttribute('data-k');
+      var tr = q.opts[k][2];
+      Object.keys(tr).forEach(function (key) { S.traits[key] = (S.traits[key] || 0) + tr[key]; });
+      S.answers[q.id] = k;
+      sec.querySelectorAll('.opt').forEach(function (x, j) {
+        x.disabled = true;
+        if (j === k) { x.classList.add('picked'); x.setAttribute('aria-pressed', 'true'); }
+      });
+      markAnswered(c);
+    });
+  });
+  return sec;
+}
+function interludeCard(c) {
+  var def = INTERLUDES[c.kind];
+  var text = def.v[c.voice](compute(S.age, S.hours));
+  var sec = shell(c);
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<div class="big-emoji" aria-hidden="true">' + def.emoji + '</div>' +
+    '<p class="say">' + text + '</p>' +
+    '<button class="cta quiet" type="button" data-act="next">Next ↑</button>' +
+    '<p class="swipe">Swipe up</p></div><span class="mark" aria-hidden="true">' + def.emoji + '</span>';
+  sec.querySelector('[data-act="next"]').addEventListener('click', function () { goNext(); });
+  return sec;
+}
+function resultShell(c) {
+  var sec = shell(c);
+  sec.innerHTML = '<div class="result-in" id="resultIn"></div>';
+  return sec;
+}
+
+function ensureNext() {
+  if (!S.current) return;
+  var n = S.current.i + 1;
+  if (n < PLAN.length && !S.cards[n]) {
+    var c = makeCard(n);
+    S.cards[n] = c;
+    feed.appendChild(c.el);
+  }
+}
+function refreshNext() {
+  if (!S.current) return;
+  var n = S.current.i + 1, old = S.cards[n];
+  if (old && !old.entered) {
+    var c = makeCard(n, old);
+    feed.replaceChild(c.el, old.el);
+    S.cards[n] = c;
+  }
+}
+function scrollToCard(c) {
+  if (c) c.el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+}
+function goNext() {
+  if (!S.started) { start(); return; }
+  var n = S.current ? S.current.i + 1 : 0;
+  scrollToCard(S.cards[n]);
+}
+function goPrev() {
+  if (!S.current) return;
+  var p = S.cards[S.current.i - 1];
+  if (p) scrollToCard(p); else feed.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+}
+
+function markAnswered(c) {
+  if (c.answered) return;
+  c.answered = true;
+  var secs = (performance.now() - (c.t0 || performance.now())) / 1000;
+  S.taste[c.voice] += secs < 6 ? 0.7 : 0.35;
+  updateVibe();
+  refreshNext();
+  setTimeout(function () { if (S.current === c) goNext(); }, reduced ? 120 : 520);
+}
+
+/* ---------- the "algorithm": learns from likes, dwell time, answers and skips ---------- */
+function onEnter(c) {
+  var prev = S.current;
+  if (prev && prev !== c) onLeave(prev);
+  S.current = c;
+  c.t0 = performance.now();
+  if (!c.entered) { c.entered = true; S.seen[c.voice]++; if (c.kind !== 'result') S.viewed++; }
+  var isResult = c.kind === 'result';
+  hud.hidden = isResult;
+  feed.classList.toggle('on-result', isResult);
+  setHudAccent(c.voice);
+  heartBtn.classList.toggle('on', !!c.liked);
+  heartBtn.setAttribute('aria-pressed', String(!!c.liked));
+  updateSegs();
+  if (isResult) renderResult(c); else ensureNext();
+}
+function onLeave(c) {
+  if (c.answered || c.scored || c.kind === 'result') return;
+  c.scored = true;
+  var secs = (performance.now() - c.t0) / 1000;
+  if (c.kind === 'week' || c.kind === 'year' || c.kind === 'tease') {
+    S.taste[c.voice] += secs >= 3 ? 0.8 : (secs < 1.2 ? -0.6 : 0.1);
+  } else {
+    S.taste[c.voice] -= 0.8;
+  }
+  S.taste[c.voice] = Math.max(0.2, S.taste[c.voice]);
+  updateVibe();
+}
+function detect() {
+  if (!S.started) return;
+  var rect = feed.getBoundingClientRect();
+  var mid = rect.top + feed.clientHeight * 0.5;
+  for (var i = 0; i < S.cards.length; i++) {
+    var c = S.cards[i];
+    if (!c) continue;
+    var r = c.el.getBoundingClientRect();
+    if (r.top <= mid && r.bottom > mid) { if (S.current !== c) onEnter(c); return; }
+  }
+}
+var ticking = false;
+feed.addEventListener('scroll', function () {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(function () { ticking = false; detect(); });
+}, { passive: true });
+
+/* ---------- likes ---------- */
+var HEART_PATH = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
+function burst(x, y) {
+  var d = document.createElement('div');
+  d.className = 'pop';
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + HEART_PATH + '"/></svg>';
+  document.body.appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 850);
+}
+function setLike(c, on, x, y) {
+  if (!c || c.kind === 'result' || c.liked === on) return;
+  c.liked = on;
+  S.liked += on ? 1 : -1;
+  S.taste[c.voice] = Math.max(0.2, S.taste[c.voice] + (on ? 2.5 : -2.5));
+  if (on) {
+    if (x == null) { var hr = heartBtn.getBoundingClientRect(); x = hr.left + hr.width / 2; y = hr.top + hr.height / 2; }
+    burst(x, y);
+  }
+  heartBtn.classList.toggle('on', on);
+  heartBtn.setAttribute('aria-pressed', String(on));
+  updateVibe();
+  refreshNext();
+}
+heartBtn.addEventListener('click', function () { if (S.current) setLike(S.current, !S.current.liked); });
+var lastTap = { t: 0, x: 0, y: 0 };
+feed.addEventListener('click', function (e) {
+  if (!S.current || e.target.closest('button, input, a, canvas, label, output')) return;
+  var now = Date.now();
+  if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 48) {
+    setLike(S.current, true, e.clientX, e.clientY);
+    lastTap.t = 0;
+  } else {
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+  }
+});
+
+document.addEventListener('keydown', function (e) {
+  if (!S.started) return;
+  if (e.target.closest && e.target.closest('input, textarea')) return;
+  if (!sheet.hidden) { if (e.key === 'Escape') closeSheet(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goNext(); }
+  else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goPrev(); }
+});
+
+/* ---------- start / restart ---------- */
+function start() {
+  S.started = true;
+  hud.hidden = false;
+  buildSegs();
+  S.current = null;
+  var c = makeCard(0);
+  S.cards[0] = c;
+  feed.appendChild(c.el);
+  updateVibe();
+  requestAnimationFrame(function () { scrollToCard(c); });
+}
+function playAgain() {
+  S.cards.forEach(function (c) { if (c && c.el && c.el.parentNode) c.el.parentNode.removeChild(c.el); });
+  S.cards = []; S.current = null; S.traits = {}; S.answers = {}; S.liked = 0; S.viewed = 0; S.last = null;
+  S.age = 24; S.hours = 5; S.qUsed = 0; S.qOrder = shuffle(QUESTIONS.slice());
+  feed.classList.remove('on-result');
+  heartBtn.classList.remove('on'); heartBtn.setAttribute('aria-pressed', 'false');
+  feed.scrollTo({ top: 0 });
+  start();
+  toast('The oracle remembers what you like.');
+}
+$('startBtn').addEventListener('click', start);
+
+/* ---------- result ---------- */
+function countUp(node, to, ms) {
+  if (reduced) { node.textContent = fmt(to); return; }
+  var t0 = performance.now();
+  function frame(now) {
+    var p = Math.min(1, (now - t0) / ms);
+    var e = 1 - Math.pow(1 - p, 4);
+    node.textContent = fmt(Math.round(to * e));
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+function noticed(s) {
+  var out = [], d = new Date(), h = d.getHours(), time;
+  try { time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { time = h + ':' + ('0' + d.getMinutes()).slice(-2); }
+  if (h < 5) out.push(['🌙', 'It’s ' + time + ' and you’re up scrolling. The oracle respects the night shift.']);
+  else if (h < 9) out.push(['🌅', time + '. You started your day with an oracle instead of coffee. Bold.']);
+  else if (h < 18) out.push(['☀️', time + ', broad daylight. Somewhere, a sunset is waiting for you to look up.']);
+  else out.push(['🌆', time + '. The classic evening scroll, a timeless art.']);
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) out.push(['👍', 'You’re on a touchscreen. Your thumb has been briefed.']);
+  else out.push(['💻', 'You’re on a computer, which means your phone is probably within arm’s reach right now.']);
+  if (S.battery != null) out.push(['🔋', 'Your battery is at ' + S.battery + '%' + (S.charging ? ' and charging' : '') + '. ' + ((S.battery < 20 && !S.charging) ? 'And you still opened this. Respect.' : 'Noted.')]);
+  out.push(['⏱️', fmtH(s.hours) + ' hours a day puts you in “' + tierFor(s.hours) + '” territory.']);
+  out.push([S.liked ? '❤️' : '🧊', S.liked ? 'You liked ' + S.liked + ' card' + (S.liked === 1 ? '' : 's') + ', which is how the oracle found your mode.' : 'You never liked a single card. A tough crowd.']);
+  return out;
+}
+function renderResult(c) {
+  if (c.rendered) return;
+  c.rendered = true;
+  var s = compute(S.age, S.hours);
+  var tone = topVoice(S.taste);
+  var persona = PERSONAS[pickPersonaKey(S.traits, S.hours)];
+  S.last = { s: s, tone: tone, persona: persona };
+  c.voice = tone;
+  c.el.className = 'card k-result v-' + tone;
+  setHudAccent(tone);
+  var sum = VOICES.reduce(function (a, v) { return a + S.taste[v]; }, 0);
+  var bars = VOICES.map(function (v) {
+    var p = Math.round(S.taste[v] / sum * 100);
+    return '<div class="bar" style="--accent:var(--' + v + ')"><span>' + VM[v].emoji + ' ' + VM[v].name + '</span><span class="bar-t"><i style="width:' + p + '%"></i></span><span class="bar-v">' + p + '%</span></div>';
+  }).join('');
+  var notes = noticed(s).map(function (n) { return '<li><span class="ne" aria-hidden="true">' + n[0] + '</span><span>' + n[1] + '</span></li>'; }).join('');
+  var root = c.el.querySelector('#resultIn');
+  root.innerHTML =
+    '<span class="chip"><span aria-hidden="true">' + VM[tone].emoji + '</span>' + VM[tone].label + ' unlocked</span>' +
+    '<p class="r-intro">' + TONE_INTRO[tone](S.viewed) + '</p>' +
+    '<div class="r-hero"><div class="r-k">Days of your remaining life on your phone</div>' +
+    '<div class="r-num" id="rNum">' + fmt(s.days) + '</div>' +
+    '<div class="r-sub">That’s about ' + s.years.toFixed(1) + ' years, and ' + s.pct + '% of your waking hours.</div></div>' +
+    '<article class="persona"><div class="p-e" aria-hidden="true">' + persona.emoji + '</div><div><h3>' + persona.name + '</h3><p>' + persona.desc + '</p></div></article>' +
+    '<p class="verdict">' + TONE_VERDICT[tone](s) + '</p>' +
+    '<section class="twist"><h3>Plot twist</h3><p>Cut just one hour a day and you win back ' + fmt(s.regained) + ' days. That’s ' + fmt(Math.floor(s.regained / 3)) + ' three-day road trips.</p></section>' +
+    '<section class="eq" aria-label="What that time could be">' +
+    '<div><b>🎬 ' + fmt(s.movies) + '</b><span>movies, two hours each</span></div>' +
+    '<div><b>📚 ' + fmt(s.books) + '</b><span>books, six hours each</span></div>' +
+    '<div><b>🌍 ' + fmt(s.laps) + '</b><span>walks around Earth, no sleep</span></div></section>' +
+    '<section class="sec"><h3>What the oracle noticed</h3><ul class="noticed">' + notes + '</ul></section>' +
+    '<section class="sec"><h3>Your algorithm profile</h3><div class="bars">' + bars + '</div></section>' +
+    '<div class="actions"><button class="cta" id="copyBtn" type="button">Copy my result</button>' +
+    '<button class="cta quiet" id="cardBtn" type="button">Make a share card</button>' +
+    '<button class="cta quiet" id="againBtn" type="button">Play again</button></div>' +
+    '<section class="wheel-sec"><h3>Bonus: should you text them back?</h3>' +
+    '<p class="subline">Let the wheel decide. It has strong opinions.</p>' +
+    '<div class="wheel-wrap"><i class="wheel-pin" aria-hidden="true"></i><canvas id="wheel" width="600" height="600" aria-label="Decision wheel"></canvas></div>' +
+    '<div class="wheel-ctl"><button class="cta" id="spinBtn" type="button">Spin the wheel</button></div>' +
+    '<div class="wheel-out" id="wheelOut" aria-live="polite"></div></section>' +
+    '<p class="fine">A fun estimate that assumes an 82-year lifespan and your own screen-time guess. It is not medical or scientific advice. Everything stays on your device.</p>';
+
+  countUp(root.querySelector('#rNum'), s.days, 1900);
+  $('copyBtn').addEventListener('click', function () { copyText(shareText()); });
+  $('cardBtn').addEventListener('click', openShareCard);
+  $('againBtn').addEventListener('click', playAgain);
+  initWheel();
+}
+function shareText() {
+  var L = S.last;
+  return 'My phone will take about ' + fmt(L.s.days) + ' days of my life 📱 I’m ' + L.persona.name + ' ' + L.persona.emoji + '. What’s your number? ' + location.href;
+}
+function copyText(text) {
+  function fallback() {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(ok ? 'Copied. Paste it anywhere.' : 'Copy is blocked here. Use the share card instead.');
+    } catch (e) { toast('Copy is blocked here. Use the share card instead.'); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, fallback);
+  } else { fallback(); }
+}
+
+/* ---------- share card ---------- */
+var FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif';
+function hexA(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function wrapLines(g, text, maxW) {
+  var words = text.split(' '), lines = [], line = '';
+  words.forEach(function (w) {
+    var t = line ? line + ' ' + w : w;
+    if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else { line = t; }
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+function drawShare() {
+  var L = S.last, W = 1080, H = 1920;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  var accent = VM[L.tone].hex;
+  var bg = g.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#1a0b2e'); bg.addColorStop(1, '#3a1040');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var glow = g.createRadialGradient(W * 0.9, H * 0.1, 0, W * 0.9, H * 0.1, W * 1.0);
+  glow.addColorStop(0, hexA(accent, 0.5)); glow.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#c9bade'; g.font = '800 38px ' + FONT;
+  try { g.letterSpacing = '10px'; } catch (e) {}
+  g.fillText('SCROLL ORACLE', W / 2, 150);
+  try { g.letterSpacing = '0px'; } catch (e) {}
+  g.font = '260px ' + FONT; g.fillStyle = '#fff3e8';
+  g.fillText(L.persona.emoji, W / 2, 520);
+  g.font = '900 76px ' + FONT;
+  var y = 680;
+  wrapLines(g, L.persona.name, 880).forEach(function (ln) { g.fillText(ln, W / 2, y); y += 88; });
+  g.font = '700 46px ' + FONT; g.fillStyle = '#c9bade';
+  g.fillText('My phone will take', W / 2, 950);
+  var num = fmt(L.s.days), size = 280;
+  g.fillStyle = accent;
+  do { g.font = '900 ' + size + 'px ' + FONT; size -= 10; } while (g.measureText(num).width > 900 && size > 80);
+  g.fillText(num, W / 2, 1180);
+  g.font = '800 58px ' + FONT; g.fillStyle = '#fff3e8';
+  g.fillText('days of my life', W / 2, 1270);
+  g.fillStyle = 'rgba(255,255,255,0.1)';
+  g.beginPath(); g.roundRect ? g.roundRect(90, 1390, 900, 190, 36) : g.rect(90, 1390, 900, 190); g.fill();
+  g.fillStyle = '#fff3e8'; g.font = '700 42px ' + FONT;
+  var ty = 1455;
+  wrapLines(g, 'Plot twist: one hour less a day wins back ' + fmt(L.s.regained) + ' days.', 820).forEach(function (ln) { g.fillText(ln, W / 2, ty); ty += 56; });
+  g.fillStyle = '#c9bade'; g.font = '700 40px ' + FONT;
+  g.fillText('What’s your number?', W / 2, 1790);
+  return cv.toDataURL('image/png');
+}
+function openShareCard() {
+  if (!S.last) return;
+  try {
+    shareImg.src = drawShare();
+    sheet.hidden = false;
+    $('sheetClose').focus();
+  } catch (e) { toast('Could not draw the card here. Try the copy button.'); }
+}
+function closeSheet() { sheet.hidden = true; }
+$('sheetClose').addEventListener('click', closeSheet);
+sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
+
+/* ---------- decision wheel ---------- */
+var wheelRot = 0, spinning = false;
+function drawWheel(rot) {
+  var cv = $('wheel'); if (!cv) return;
+  var g = cv.getContext('2d'), R = 296, cx = 300, cy = 300, n = WHEEL.length, seg = Math.PI * 2 / n;
+  g.clearRect(0, 0, 600, 600);
+  for (var i = 0; i < n; i++) {
+    var a0 = rot + i * seg, a1 = a0 + seg;
+    g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a0, a1); g.closePath();
+    g.fillStyle = WCOL[i % WCOL.length]; g.fill();
+    g.lineWidth = 3; g.strokeStyle = '#110920'; g.stroke();
+    g.save(); g.translate(cx, cy); g.rotate(a0 + seg / 2);
+    g.fillStyle = '#1a0d00'; g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.font = '40px system-ui, sans-serif';
+    g.fillText(WHEEL[i].e, R - 38, 2);
+    g.textAlign = 'right'; g.font = '800 27px ' + FONT;
+    g.fillText(WHEEL[i].t, R - 78, 2);
+    g.restore();
+  }
+  g.beginPath(); g.arc(cx, cy, 34, 0, Math.PI * 2); g.fillStyle = '#110920'; g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#fff3e8'; g.stroke();
+}
+function initWheel() { wheelRot = 0; spinning = false; drawWheel(0); $('spinBtn').addEventListener('click', spin); }
+function spin() {
+  if (spinning) return;
+  spinning = true;
+  var btn = $('spinBtn'), out = $('wheelOut');
+  btn.disabled = true; out.innerHTML = '';
+  var n = WHEEL.length, seg = Math.PI * 2 / n, TAU = Math.PI * 2;
+  var t = Math.floor(Math.random() * n);
+  var targetMod = (((1.5 * Math.PI - (t * seg + seg / 2)) % TAU) + TAU) % TAU;
+  var curMod = ((wheelRot % TAU) + TAU) % TAU;
+  var delta = ((targetMod - curMod) % TAU + TAU) % TAU + TAU * (5 + Math.floor(Math.random() * 2));
+  var start = wheelRot, dur = reduced ? 10 : 4200, t0 = performance.now();
+  function frame(now) {
+    var p = Math.min(1, (now - t0) / dur);
+    var e = 1 - Math.pow(1 - p, 3);
+    wheelRot = start + delta * e;
+    drawWheel(wheelRot);
+    if (p < 1) { requestAnimationFrame(frame); return; }
+    spinning = false; btn.disabled = false; btn.textContent = 'Spin again';
+    var w = WHEEL[t], who = S.last ? S.last.persona.name : 'you';
+    out.innerHTML = '<b>' + w.e + ' ' + w.t + '</b><span>' + w.l + ' As ' + who + ', you will probably overthink it anyway.</span>';
+  }
+  requestAnimationFrame(frame);
+}
+
+updateVibe();
+})();
+</script>
+
+</body>
+</html>
