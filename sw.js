@@ -1,11 +1,14 @@
 /* Scroll Oracle's offline app shell. No network service or user data is sent anywhere. */
 const CACHE_PREFIX = 'scroll-oracle-shell-';
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const SCOPE_URL = new URL(self.registration.scope);
 const ROOT_URL = new URL('./', SCOPE_URL).href;
 const INDEX_URL = new URL('index.html', SCOPE_URL).href;
-const SHELL_URLS = [ROOT_URL, INDEX_URL];
+const HUB_URL = new URL('hub.html', SCOPE_URL).href;
+const HUB_CSS_URL = new URL('hub.css', SCOPE_URL).href;
+const HUB_JS_URL = new URL('hub.js', SCOPE_URL).href;
+const SHELL_URLS = [ROOT_URL, INDEX_URL, HUB_URL, HUB_CSS_URL, HUB_JS_URL];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -46,14 +49,15 @@ self.addEventListener('fetch', event => {
       fetch(request)
         .then(response => {
           if (!response.ok) return response;
-          /* Keep the navigation cache current without delaying the page response. */
+          /* Keep each navigation's cache current without delaying the page response. */
           const update = caches.open(CACHE_NAME)
-            .then(cache => cache.put(INDEX_URL, response.clone()))
+            .then(cache => cache.put(request, response.clone()))
             .catch(() => {});
           event.waitUntil(update);
           return response;
         })
-        .catch(() => caches.match(INDEX_URL)
+        .catch(() => caches.match(request)
+          .then(response => response || caches.match(INDEX_URL))
           .then(response => response || caches.match(ROOT_URL))
           .then(response => response || offlineResponse()))
     );

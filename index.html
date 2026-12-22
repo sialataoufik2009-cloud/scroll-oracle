@@ -344,6 +344,9 @@ button { font-family: inherit; }
 .reflex-target .icon { width: 42px; height: 42px; color: var(--accent); }
 .reflex-status { min-height: 1.4em; margin: 0; color: var(--accent); font-weight: 700; }
 .daily-link { align-self: flex-start; padding: 4px 0; border: 0; background: transparent; color: var(--muted); font: 700 0.82rem/1.3 var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
+.intro-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.hub-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.hub-link .icon { width: 1em; height: 1em; }
 .daily-in h2 { margin: 0; color: var(--ink); font: 900 1.8rem/1.15 var(--font-display); text-align: center; }
 .daily-in p { margin: 0; }
 @media (max-width: 359px) { .choice-track { grid-template-columns: 1fr; } .choice-opt { min-height: 86px; } }
@@ -439,7 +442,10 @@ button { font-family: inherit; }
       </ul>
       <button class="cta" id="startBtn" type="button">Start scrolling ↑</button>
       <p class="fine" id="introFine">Everything runs on your device. Nothing you tap is sent anywhere. Your language, sound choice and taste are saved only on this device.</p>
-      <button class="daily-link" id="dailyIntroBtn" type="button"></button>
+      <div class="intro-links">
+        <button class="daily-link" id="dailyIntroBtn" type="button">Daily · 0</button>
+        <a class="daily-link hub-link" href="./hub.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg>Hub</a>
+      </div>
     </div>
     <span class="mark" aria-hidden="true"></span>
   </section>
@@ -459,7 +465,7 @@ button { font-family: inherit; }
 <div class="sheet" id="dailySheet" role="dialog" aria-modal="true" aria-label="Daily oracle" hidden>
   <div class="sheet-in daily-in">
     <span class="chip" id="dailyTag"></span>
-    <h2 id="dailyTitle"></h2>
+    <h2 id="dailyTitle">Daily oracle</h2>
     <p id="dailyText"></p>
     <p id="dailyStreak"></p>
     <button class="cta quiet" id="dailyClose" type="button">Close</button>
