@@ -1,11 +1,24 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#110920">
 <title>Scroll Oracle</title>
-<meta name="description" content="A swipe-up feed in the style of a short-video app. It asks a few quick questions about phone habits, learns which tone you like (roast, soft, nerdy or chaotic) from your taps and likes, then reveals how many days of your remaining life you will spend on your phone. It ends with a personality type, a plot twist, a share card and a spin-the-wheel for whether to text someone back. Also known as a screen time calculator or phone addiction quiz. Runs in the browser.">
+<meta name="description" content="Free screen time quiz. Swipe a few quick cards and find out how many days of your life your phone will take, then challenge a friend to beat it.">
+<link rel="canonical" href="https://sialataoufik2009-cloud.github.io/scroll-oracle/">
+<!-- Link previews (WhatsApp, Instagram, X...). The image address must be absolute and the file under 600 KB. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scroll Oracle">
+<meta property="og:title" content="How many days of your life will your phone take?">
+<meta property="og:description" content="Swipe a few cards, get your number, then challenge a friend to beat it.">
+<meta property="og:url" content="https://sialataoufik2009-cloud.github.io/scroll-oracle/">
+<meta property="og:image" content="https://sialataoufik2009-cloud.github.io/scroll-oracle/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Scroll Oracle: how many days of your life will your phone take?">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 /* Layout: one full-screen card per swipe, a story-style progress bar and a heart on top, content left-aligned in a narrow column. */
 :root {
@@ -62,7 +75,7 @@ button { font-family: inherit; }
 .card {
   --accent: var(--roast);
   position: relative;
-  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -79,8 +92,8 @@ button { font-family: inherit; }
 .card::before {
   content: "";
   position: absolute; inset: 0;
-  background: radial-gradient(65% 45% at 95% 5%, rgba(255, 255, 255, 0.08), transparent 70%);
-  background: radial-gradient(65% 45% at 95% 5%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
+  background: radial-gradient(65% 45% at var(--glow-x, 95%) 5%, rgba(255, 255, 255, 0.08), transparent 70%);
+  background: radial-gradient(65% 45% at var(--glow-x, 95%) 5%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
   pointer-events: none;
 }
 .v-roast { --accent: var(--roast); }
@@ -89,7 +102,7 @@ button { font-family: inherit; }
 .v-chaos { --accent: var(--chaos); }
 
 .stage { position: relative; z-index: 1; width: 100%; max-width: 560px; margin-inline: auto; display: flex; flex-direction: column; gap: 22px; }
-.mark { position: absolute; right: -0.08em; bottom: 4%; font-size: min(48vw, 22rem); line-height: 1; opacity: 0.07; pointer-events: none; z-index: 0; }
+.mark { position: absolute; inset-inline-end: -0.08em; bottom: 4%; font-size: min(48vw, 22rem); line-height: 1; opacity: 0.07; pointer-events: none; z-index: 0; }
 
 .chip {
   align-self: flex-start;
@@ -120,7 +133,7 @@ button { font-family: inherit; }
   background: var(--surface);
   color: var(--ink);
   font: 600 1.05rem/1.2 var(--font-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: transform 0.15s, border-color 0.15s, background 0.15s;
 }
@@ -148,7 +161,7 @@ button { font-family: inherit; }
 .dial { display: flex; align-items: center; gap: 16px; }
 .dial-n { min-width: 2.1ch; text-align: center; color: var(--accent); font: 900 clamp(4.5rem, 20vw, 8rem)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .step { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 1.8rem/1 var(--font-display); cursor: pointer; }
-.range { width: 100%; height: 32px; accent-color: var(--accent); }
+.range { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
 .readout { display: flex; align-items: baseline; gap: 10px; }
 .unit { color: var(--muted); font: 700 1.1rem/1 var(--font-display); }
 .tier { margin: 0; color: var(--accent); font: 800 1.35rem/1.2 var(--font-display); }
@@ -160,11 +173,30 @@ button { font-family: inherit; }
 .eye { width: 96px; color: var(--ink); --accent: var(--roast); }
 .wordmark { margin: 0; color: var(--muted); font: 800 0.85rem/1 var(--font-body); letter-spacing: 0.24em; text-transform: uppercase; }
 .hero { margin: 0; font: 900 clamp(2.3rem, 9.5vw, 4.2rem)/1.02 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }
-.hero em { font-style: normal; color: var(--roast); }
+.hero em { font-style: normal; color: var(--accent); }
 .lede { margin: 0; max-width: 34ch; color: var(--muted); font-size: 1.1rem; line-height: 1.45; }
 .modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .modes li { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font: 700 0.85rem/1 var(--font-body); }
 .fine { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.langs { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 14px); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); max-width: 560px; margin-inline: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.langs button { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 700 0.85rem/1 var(--font-body); cursor: pointer; }
+.langs button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+/* challenge: the friend's number on the intro, then a head-to-head on the result */
+.is-vs .eye { display: none; }
+.is-vs .hero { font-size: clamp(2rem, 8.4vw, 3.6rem); }
+.vs-num { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 14px 18px; border-radius: 22px; background: var(--surface); border: 1.5px solid var(--accent); }
+.vs-num b { color: var(--accent); font: 900 clamp(2.8rem, 13vw, 4.2rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.vs-num span { flex: 1 1 9em; color: var(--muted); font-size: 0.95rem; line-height: 1.35; }
+.vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vs-side { display: flex; flex-direction: column; gap: 5px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1.5px solid var(--line); }
+.vs-side.won { border-color: var(--accent); box-shadow: 0 18px 40px -26px var(--accent); }
+.vs-who { color: var(--muted); font: 800 0.8rem/1.2 var(--font-body); }
+.vs-side b { color: var(--accent); font: 900 clamp(1.9rem, 9vw, 2.9rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.vs-u { color: var(--muted); font-size: 0.85rem; line-height: 1.2; }
+.vs-p { margin-top: 6px; font: 700 0.95rem/1.25 var(--font-display); }
+.vs-line { margin: 14px 0 0; font: 800 1.2rem/1.35 var(--font-display); }
+.vs-age { margin: 8px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
 
 /* HUD */
 .hud {
@@ -186,7 +218,7 @@ button { font-family: inherit; }
 .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; min-height: 44px; }
 .vibe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; color: var(--muted); font: 600 0.8rem/1.2 var(--font-body); }
 .vibe b { color: var(--ink); font-weight: 800; }
-.vibe .pulse { animation: blip 0.6s ease-out; }
+.vibe.pulse { animation: blip 0.6s ease-out; }
 @keyframes blip { 0% { transform: scale(1.25); color: var(--hud-accent); } 100% { transform: scale(1); } }
 .heart { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
 .heart svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
@@ -247,7 +279,7 @@ button { font-family: inherit; }
 .bar { display: grid; grid-template-columns: 6.2em 1fr 3em; align-items: center; gap: 10px; font: 700 0.9rem/1 var(--font-body); }
 .bar-t { height: 10px; border-radius: 10px; background: var(--line); overflow: hidden; }
 .bar-t i { display: block; height: 100%; border-radius: 10px; background: var(--accent); }
-.bar-v { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bar-v { text-align: end; font-variant-numeric: tabular-nums; color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .wheel-sec { padding-top: 10px; border-top: 1px solid var(--line); }
 .wheel-sec h3 { margin: 18px 0 4px; font: 800 1.5rem/1.15 var(--font-display); }
@@ -261,6 +293,48 @@ button { font-family: inherit; }
 .wheel-ctl { display: flex; justify-content: center; margin-bottom: 14px; }
 .wheel-ctl .cta { align-self: center; }
 .cta:disabled { opacity: 0.55; cursor: default; }
+
+/* right to left. Arabic letters join up, so they must not be spaced out, and they need taller lines. */
+[dir="rtl"] { --glow-x: 5%; }
+:lang(ar) .hero, :lang(ar) .q, :lang(ar) .chip, :lang(ar) .swipe, :lang(ar) .r-k, :lang(ar) .twist h3, :lang(ar) .sec h3 { letter-spacing: 0; }
+:lang(ar) .hero, :lang(ar) .q, :lang(ar) .cta, :lang(ar) .chip, :lang(ar) .tier, :lang(ar) .persona h3 { line-height: 1.35; }
+:lang(ar) .chip, :lang(ar) .r-k, :lang(ar) .sec h3, :lang(ar) .twist h3 { font-size: 0.9rem; }
+
+/* small phones: keep the start button and every answer on one screen */
+@media (max-height: 650px) {
+  .card { padding-top: calc(env(safe-area-inset-top, 0px) + 84px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+  .stage { gap: 14px; }
+  .k-hours .stage { gap: 10px; }
+  .opts { gap: 8px; }
+  .opt { min-height: 54px; padding-block: 6px; }
+}
+@media (max-height: 700px) {
+  .intro { padding-top: calc(env(safe-area-inset-top, 0px) + 66px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  .intro .stage { gap: 14px; }
+  .intro .eye { width: 72px; }
+}
+@media (max-height: 600px) { .is-vs .modes { display: none; } }
+@media (max-width: 359px) { .langs button { padding: 0 9px; font-size: 0.8rem; } }
+
+/* short screens: phones held sideways, or zoomed in. Cards can be taller than the screen here, so snapping must not skip their end. */
+@media (max-height: 520px) {
+  .feed { scroll-snap-type: y proximity; }
+  .card { padding-top: calc(env(safe-area-inset-top, 0px) + 80px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  .stage, .intro .stage { gap: 12px; }
+  .hud { padding-bottom: 8px; }
+  .hud-row { margin-top: 6px; }
+  .intro { padding-top: calc(env(safe-area-inset-top, 0px) + 62px); }
+  .intro .eye, .intro .modes { display: none; }
+  .hero, .is-vs .hero { font-size: clamp(1.6rem, 4.4vw, 2.3rem); }
+  .q { font-size: clamp(1.3rem, 3.4vw, 1.8rem); }
+  .say { font-size: clamp(1.25rem, 3.2vw, 1.7rem); }
+  .lede { max-width: none; font-size: 1rem; }
+  .big-emoji { font-size: 2.6rem; }
+  .dial-n { font-size: 3.6rem; }
+  .vs-num { padding: 10px 14px; }
+  .vs-num b { font-size: 2.4rem; }
+}
+@media (max-height: 520px) and (min-width: 560px) { .opts { grid-template-columns: 1fr 1fr; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -283,6 +357,12 @@ button { font-family: inherit; }
 
 <main class="feed" id="feed" tabindex="-1">
   <section class="card intro v-roast" id="intro" aria-label="Welcome">
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="fr" lang="fr" aria-pressed="false">Français</button>
+      <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+      <button type="button" data-lang="ar" lang="ar" aria-pressed="false">العربية</button>
+    </div>
     <div class="stage">
       <svg class="eye" viewBox="0 0 120 80" aria-hidden="true">
         <path d="M4 40C24 8 96 8 116 40C96 72 24 72 4 40Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
@@ -291,13 +371,15 @@ button { font-family: inherit; }
         <rect x="55" y="24" width="10" height="2.6" rx="1.3" fill="var(--bg)"/>
       </svg>
       <p class="wordmark">Scroll Oracle</p>
-      <h1 class="hero">How many days of your life will <em>your phone</em> take?</h1>
-      <p class="lede">Swipe through a few quick cards. The oracle watches what you tap, learns which jokes you like, then tells you the number.</p>
-      <ul class="modes" aria-label="The four modes the oracle can pick from">
+      <span class="chip" id="vsTag" hidden></span>
+      <h1 class="hero" id="hero">How many days of your life will <em>your phone</em> take?</h1>
+      <div class="vs-num" id="vsNum" hidden></div>
+      <p class="lede" id="lede">Swipe through a few quick cards. The oracle watches what you tap, learns which jokes you like, then tells you the number.</p>
+      <ul class="modes" id="modes" aria-label="The four modes the oracle can pick from">
         <li>🔥 Roast</li><li>💖 Soft</li><li>📊 Nerd</li><li>🌀 Chaos</li>
       </ul>
       <button class="cta" id="startBtn" type="button">Start scrolling ↑</button>
-      <p class="fine">Everything runs on your device. Nothing you tap is sent or saved anywhere.</p>
+      <p class="fine" id="introFine">Everything runs on your device. Nothing you tap is sent anywhere, and only your language choice is saved.</p>
     </div>
     <span class="mark" aria-hidden="true">📱</span>
   </section>
@@ -307,8 +389,8 @@ button { font-family: inherit; }
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Your share card" hidden>
   <div class="sheet-in">
-    <img id="shareImg" alt="Your result as an image card">
-    <p>Press and hold the image on a phone, or right-click it on a computer, to save it.</p>
+    <img id="shareImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Your result as an image card">
+    <p id="sheetHelp">Press and hold the image on a phone, or right-click it on a computer, to save it.</p>
     <button class="cta quiet" id="sheetClose" type="button">Close</button>
   </div>
 </div>
@@ -338,7 +420,7 @@ function compute(age, hours) {
     regained: Math.round(remYears * 365 / 24),
     week: Math.round(h * 7 * 10) / 10,
     daysYear: Math.round(h * 365 / 24),
-    hoursYear: Math.round(h * 365),
+    hoursYear: Math.round(h * 3650) / 10,
     movies: Math.round(hoursTotal / 2),
     books: Math.round(hoursTotal / 6),
     laps: Math.round(hoursTotal / 8015 * 10) / 10
@@ -365,13 +447,7 @@ function pickPersonaKey(traits, hours) {
   if (hours <= 3) return 'unicorn';
   return 'casual';
 }
-function tierFor(h) {
-  if (h <= 2) return 'Rare unicorn';
-  if (h <= 4) return 'Healthy human';
-  if (h <= 7) return 'Medium rare';
-  if (h <= 10) return 'Well done';
-  return 'Charcoal';
-}
+function tierFor(h) { return h <= 2 ? 0 : h <= 4 ? 1 : h <= 7 ? 2 : h <= 10 ? 3 : 4; }
 function shuffle(arr, rnd) {
   rnd = rnd || Math.random;
   for (var i = arr.length - 1; i > 0; i--) {
@@ -382,132 +458,774 @@ function shuffle(arr, rnd) {
 }
 //#logic-end
 
+/* Emoji, colours and scoring. The words are in TEXT, further down. */
 var VM = {
-  roast: { label: 'Roast mode', name: 'Roast', emoji: '🔥', hex: '#ff5a45' },
-  sweet: { label: 'Soft mode', name: 'Soft', emoji: '💖', hex: '#ff9bd2' },
-  nerd: { label: 'Nerd mode', name: 'Nerd', emoji: '📊', hex: '#59dcff' },
-  chaos: { label: 'Chaos mode', name: 'Chaos', emoji: '🌀', hex: '#e6ff3d' }
+  roast: { emoji: '🔥', hex: '#ff5a45' },
+  sweet: { emoji: '💖', hex: '#ff9bd2' },
+  nerd: { emoji: '📊', hex: '#59dcff' },
+  chaos: { emoji: '🌀', hex: '#e6ff3d' }
 };
 var PLAN = ['age', 'hours', 'week', 'q', 'q', 'year', 'q', 'q', 'tease', 'result'];
 
-var AGE_Q = {
-  roast: 'First, your age. Don’t lie, the oracle can smell it.',
-  sweet: 'To begin, how many birthdays have you celebrated so far?',
-  nerd: 'Input required: your age in whole years.',
-  chaos: 'State your age, mortal, so the phone gods may begin.'
-};
-var HOURS_Q = {
-  roast: 'Daily screen time. The real number, not the one you tell your mother.',
-  sweet: 'On an average day, how long do you spend with your phone?',
-  nerd: 'Average daily screen time, in hours. Your settings app knows.',
-  chaos: 'How many hours a day does the little glowing rectangle own you?'
-};
-
 var QUESTIONS = [
-  { id: 'wake', emoji: '⏰', v: {
-      roast: 'The first thing your hand grabs before your eyes even open. Be honest.',
-      sweet: 'Gently now… what do you reach for when the day begins?',
-      nerd: 'Morning protocol: which object do you touch first after waking?',
-      chaos: 'A goblin is sitting on your chest at dawn. You grab…' },
-    opts: [['📱', 'My phone, obviously', { early: 2 }], ['🚽', 'Bathroom, then phone', { early: 1 }], ['😴', 'Snooze. Nine times.', { snooze: 2 }], ['🧘', 'Nothing. I am a monk.', { monk: 2 }]] },
-  { id: 'battery', emoji: '🔋', v: {
-      roast: 'Your battery percentage, right now. “I’ll charge it later” is not an answer.',
-      sweet: 'How is your phone’s battery feeling at the moment?',
-      nerd: 'Report the current state of charge of your device.',
-      chaos: 'Your battery is a tiny heart. Its rhythm right now:' },
-    opts: [['🪫', 'Under 15%. Living dangerously', { anxious: 2 }], ['🟡', 'Around half', { anxious: 1 }], ['🟢', 'Mostly full', { planner: 1 }], ['🔌', '100%. I am a planner.', { planner: 2 }]] },
-  { id: 'notif', emoji: '🔔', v: {
-      roast: 'Unread notifications. Don’t look away, count them.',
-      sweet: 'How are your notifications doing today?',
-      nerd: 'Estimate your current unread notification count.',
-      chaos: 'Your notifications are a dragon’s hoard. How big is the pile?' },
-    opts: [['✨', 'Zero. Inbox zero is my religion', { tidy: 2 }], ['📚', 'A few dozen', { tidy: 1 }], ['🐉', '999+ and growing', { hoard: 2 }], ['🔕', 'All off. Peace.', { monk: 1 }]] },
-  { id: 'text', emoji: '💬', v: {
-      roast: 'They text “we need to talk”. Your move, coward.',
-      sweet: 'Someone you care about writes “can we talk?” What do you do?',
-      nerd: 'Incoming message: “we need to talk”. Select a response strategy.',
-      chaos: 'A text arrives: “we need to talk”. The moon turns red. You…' },
-    opts: [['⚡', 'Reply in four seconds', { eager: 2 }], ['✍️', 'Write 11 drafts, send none', { overthink: 2 }], ['👻', 'Seen. Silence. Mystery.', { ghost: 2 }], ['📞', 'Call my best friend first', { squad: 2 }]] },
-  { id: 'public', emoji: '🚶', v: {
-      roast: 'When did you last walk outside without checking your phone? Take your time.',
-      sweet: 'When did you last take a walk with no phone in your hand?',
-      nerd: 'Date of last recorded phone-free walk outdoors:',
-      chaos: 'The street has a pole in it. When were you last not looking at your screen?' },
-    opts: [['🌤️', 'Today, and I’m proud', { monk: 1 }], ['🗓️', 'This week, maybe', {}], ['🤷', 'Honestly, can’t remember', { doom: 2 }], ['🚧', 'Never. I’d walk into a pole.', { doom: 2 }]] },
-  { id: 'night', emoji: '🌙', v: {
-      roast: '1 a.m. You say “just one more video”. How many videos later are you?',
-      sweet: 'It’s very late. “One more video” turns into…?',
-      nerd: 'At 1 a.m., how many videos does “just one more” average for you?',
-      chaos: 'The clock hits 1 a.m. and a voice whispers “one more video”. Final count:' },
-    opts: [['1️⃣', 'Just one. I swear.', {}], ['5️⃣', 'About five', { night: 1 }], ['🔟', 'Twenty, at least', { night: 2 }], ['🌅', 'I watched the sunrise', { night: 2 }]] }
+  { id: 'wake', emoji: '⏰', opts: [['📱', { early: 2 }], ['🚽', { early: 1 }], ['😴', { snooze: 2 }], ['🧘', { monk: 2 }]] },
+  { id: 'battery', emoji: '🔋', opts: [['🪫', { anxious: 2 }], ['🟡', { anxious: 1 }], ['🟢', { planner: 1 }], ['🔌', { planner: 2 }]] },
+  { id: 'notif', emoji: '🔔', opts: [['✨', { tidy: 2 }], ['📚', { tidy: 1 }], ['🐉', { hoard: 2 }], ['🔕', { monk: 1 }]] },
+  { id: 'text', emoji: '💬', opts: [['⚡', { eager: 2 }], ['✍️', { overthink: 2 }], ['👻', { ghost: 2 }], ['📞', { squad: 2 }]] },
+  { id: 'public', emoji: '🚶', opts: [['🌤️', { monk: 1 }], ['🗓️', {}], ['🤷', { doom: 2 }], ['🚧', { doom: 2 }]] },
+  { id: 'night', emoji: '🌙', opts: [['1️⃣', {}], ['5️⃣', { night: 1 }], ['🔟', { night: 2 }], ['🌅', { night: 2 }]] }
 ];
 var QMAP = {};
 QUESTIONS.forEach(function (q) { QMAP[q.id] = q; });
 
-var INTERLUDES = {
-  week: { emoji: '💼', v: {
-    roast: function (s) { return fmt(s.week) + ' hours a week. That’s a part-time job with no salary and no holidays.'; },
-    sweet: function (s) { return fmt(s.week) + ' hours a week together with your phone. Let’s see what that adds up to 💛'; },
-    nerd: function (s) { return fmt(s.week) + ' h/week × 52 weeks = ' + fmt(s.hoursYear) + ' h/year. Remember this number.'; },
-    chaos: function (s) { return fmt(s.week) + ' hours a week. Somewhere, a medieval peasant just fainted.'; } } },
-  year: { emoji: '📆', v: {
-    roast: function (s) { return fmt(s.daysYear) + ' full days every single year. No sleep, no food, just scrolling. Impressive, honestly.'; },
-    sweet: function (s) { return 'Each year, ' + fmt(s.daysYear) + ' whole days drift by inside that tiny screen. Mostly cat videos, probably.'; },
-    nerd: function (s) { return fmt(s.daysYear) + ' days a year is ' + (s.daysYear / 365 * 100).toFixed(1) + '% of every calendar year, spent on a screen.'; },
-    chaos: function (s) { return fmt(s.daysYear) + ' days a year. You could have built a very small boat and left.'; } } },
-  tease: { emoji: '🔮', v: {
-    roast: function () { return 'Your result is ready. It’s… a lot. Swipe up if you’re brave.'; },
-    sweet: function () { return 'Your result is ready. Whatever the number, you’re doing okay. Swipe up 💫'; },
-    nerd: function () { return 'Computation complete. Result: significant. Swipe to render.'; },
-    chaos: function () { return 'The oracle has spoken. It is shouting. Swipe up to hear it.'; } } }
-};
-
+var INTERLUDES = { week: '💼', year: '📆', tease: '🔮' };
 var PERSONAS = {
-  ghost: { name: 'The Seen-Zone Phantom', emoji: '👻', desc: 'You read it instantly and reply never. Messages go in. Nothing comes out.' },
-  anxious: { name: 'The Low-Battery Gambler', emoji: '🪫', desc: 'You live at 7% and call it a lifestyle. Chargers fear you.' },
-  night: { name: 'The Midnight Doomscroller', emoji: '🌙', desc: 'Your best content hours begin when everyone sensible has stopped.' },
-  hoard: { name: 'The Notification Dragon', emoji: '🐉', desc: 'You sit on a glittering pile of unread alerts and you are not sharing.' },
-  overthink: { name: 'The Draft Folder Poet', emoji: '✍️', desc: 'Eleven beautiful replies written. Zero sent. A tragic masterpiece.' },
-  monk: { name: 'The Suspicious Monk', emoji: '🧘', desc: 'You claim inner peace. The screen time has questions.' },
-  doom: { name: 'The Pole Walker', emoji: '🚶', desc: 'You navigate the city by peripheral vision and luck.' },
-  early: { name: 'The Dawn Scroller', emoji: '🌅', desc: 'The sun rises. Your thumb rises faster.' },
-  snooze: { name: 'The Snooze Strategist', emoji: '⏰', desc: 'You treat alarms as a negotiation. The alarm usually loses.' },
-  eager: { name: 'The Instant Replier', emoji: '⚡', desc: 'The typing bubbles appear before the message has finished arriving.' },
-  squad: { name: 'The Group Chat Senator', emoji: '🗳️', desc: 'No decision is final until the group chat has voted.' },
-  tidy: { name: 'The Inbox Zero Monk', emoji: '✨', desc: 'Unread badges make you itch. Your phone is suspiciously clean.' },
-  planner: { name: 'The Fully Charged Planner', emoji: '🔋', desc: 'Always at 100%, always prepared. You probably own a spare cable.' },
-  screen: { name: 'The Screen Dragon', emoji: '🐲', desc: 'Your phone is less a device and more a limb. A very bright limb.' },
-  unicorn: { name: 'The Rare Unicorn', emoji: '🦄', desc: 'Barely any screen time. Scientists would like a word with you.' },
-  casual: { name: 'The Casual Scroller', emoji: '🙂', desc: 'Not too much, not too little. Suspiciously balanced.' }
+  ghost: '👻', anxious: '🪫', night: '🌙', hoard: '🐉', overthink: '✍️', monk: '🧘', doom: '🚶', early: '🌅',
+  snooze: '⏰', eager: '⚡', squad: '🗳️', tidy: '✨', planner: '🔋', screen: '🐲', unicorn: '🦄', casual: '🙂'
 };
-
-var TONE_INTRO = {
-  roast: function (n) { return 'I watched you for ' + n + ' cards. Here’s the damage.'; },
-  sweet: function () { return 'Thank you for sharing with me. Here’s your little story.'; },
-  nerd: function (n) { return 'Analysis complete across ' + n + ' data points. Confidence: suspiciously high.'; },
-  chaos: function () { return 'The oracle awakens. The prophecy is, sadly, numeric.'; }
-};
-var TONE_VERDICT = {
-  roast: function (s) { return 'Verdict: ' + s.years.toFixed(1) + ' years of thumb workouts. Your thumbs are jacked. Your sunsets are not.'; },
-  sweet: function (s) { return 'Verdict: you’re doing okay. Small changes add up, and you have about ' + s.remYears + ' lovely years ahead.'; },
-  nerd: function (s) { return 'Verdict: ' + s.pct + '% of your waking hours are screen time. One hour less a day recovers ' + fmt(s.regained) + ' days.'; },
-  chaos: function () { return 'Verdict: the phone is winning, but the phone has no legs. Go for a walk and watch it panic.'; }
-};
-
-var WHEEL = [
-  { t: 'Text back now', e: '📲', l: 'Do it before you invent a reason not to.' },
-  { t: 'Wait 3 hours', e: '⏳', l: 'Mystery has a price, and it is exactly three hours.' },
-  { t: 'Send a meme', e: '🐸', l: 'Say nothing. Say everything.' },
-  { t: 'Leave it on read', e: '👀', l: 'Bold. Powerful. Possibly cruel.' },
-  { t: 'Call instead', e: '☎️', l: 'Yes, with your actual voice. Deep breath.' },
-  { t: 'Sleep on it', e: '😴', l: 'Tomorrow-you has better ideas and more battery.' },
-  { t: 'Ask a friend first', e: '🧑‍🤝‍🧑', l: 'The group chat shall decide.' },
-  { t: 'Reply with “k”', e: '💀', l: 'The shortest way to start a very long argument.' }
-];
+var WHEEL = ['📲', '⏳', '🐸', '👀', '☎️', '😴', '🧑‍🤝‍🧑', '💀'];
 var WCOL = ['#ff7a5c', '#ffb3df', '#7fe5ff', '#eaff6a', '#ff9f4a', '#b8a2ff', '#7ff0b0', '#ffd84d'];
 
-function fmt(n) { return Number(n).toLocaleString(); }
-function fmtH(h) { return String(h).replace(/\.0$/, ''); }
+/* ---------- words ----------
+   Every language has the same keys. {name} marks a value that is filled in later; names ending in U include the unit ("5 hours").
+   num: [thousands mark, decimal mark, digits a number needs before it is grouped]. n: phrases that change with the count. */
+var TEXT = {
+
+en: {
+  dir: 'ltr', locale: 'en-US', num: [',', '.', 4], pct: '{n}%',
+  n: {
+    day: { one: '{n} day', other: '{n} days' },
+    dayWord: { one: 'day', other: 'days' },
+    hour: { one: '{n} hour', other: '{n} hours' },
+    hoursADay: { one: 'hour a day', other: 'hours a day' },
+    trips: { one: '{n} three-day road trip', other: '{n} three-day road trips' },
+    yearsAhead: { one: '{n} lovely year', other: '{n} lovely years' },
+    daysOfMine: { one: 'day of my life', other: 'days of my life' },
+    daysOfTheirs: { one: 'day of their life on the phone, at {hoursU} a day', other: 'days of their life on the phone, at {hoursU} a day' },
+    liked: { one: 'You liked {n} card, which is how the oracle found your mode.', other: 'You liked {n} cards, which is how the oracle found your mode.' }
+  },
+  modes: { roast: ['Roast', 'Roast mode'], sweet: ['Soft', 'Soft mode'], nerd: ['Nerd', 'Nerd mode'], chaos: ['Chaos', 'Chaos mode'] },
+  hero: 'How many days of your life will <em>your phone</em> take?',
+  lede: 'Swipe through a few quick cards. The oracle watches what you tap, learns which jokes you like, then tells you the number.',
+  start: 'Start scrolling ↑',
+  fine: 'Everything runs on your device. Nothing you tap is sent anywhere, and only your language choice is saved.',
+  learning: 'The oracle is learning you…', learningYou: 'Learning you:',
+  ageOk: 'That’s me', hoursOk: 'That’s the truth', aWeek: '{weekU} a week', next: 'Next ↑', swipe: 'Swipe up',
+  tiers: ['Rare unicorn', 'Healthy human', 'Medium rare', 'Well done', 'Charcoal'],
+  age: {
+    roast: 'First, your age. Don’t lie, the oracle can smell it.',
+    sweet: 'To begin, how many birthdays have you celebrated so far?',
+    nerd: 'Input required: your age in whole years.',
+    chaos: 'State your age, mortal, so the phone gods may begin.' },
+  hours: {
+    roast: 'Daily screen time. The real number, not the one you tell your mother.',
+    sweet: 'On an average day, how long do you spend with your phone?',
+    nerd: 'Average daily screen time, in hours. Your settings app knows.',
+    chaos: 'How many hours a day does the little glowing rectangle own you?' },
+  q: {
+    wake: {
+      roast: 'The first thing your hand grabs before your eyes even open. Be honest.',
+      sweet: 'Gently now… what do you reach for when the day begins?',
+      nerd: 'Morning protocol: which object do you touch first after waking?',
+      chaos: 'A goblin is sitting on your chest at dawn. You grab…',
+      opts: ['My phone, obviously', 'Bathroom, then phone', 'Snooze. Nine times.', 'Nothing. I am a monk.'] },
+    battery: {
+      roast: 'Your battery percentage, right now. “I’ll charge it later” is not an answer.',
+      sweet: 'How is your phone’s battery feeling at the moment?',
+      nerd: 'Report the current state of charge of your device.',
+      chaos: 'Your battery is a tiny heart. Its rhythm right now:',
+      opts: ['Under 15%. Living dangerously', 'Around half', 'Mostly full', '100%. I am a planner.'] },
+    notif: {
+      roast: 'Unread notifications. Don’t look away, count them.',
+      sweet: 'How are your notifications doing today?',
+      nerd: 'Estimate your current unread notification count.',
+      chaos: 'Your notifications are a dragon’s hoard. How big is the pile?',
+      opts: ['Zero. Inbox zero is my religion', 'A few dozen', '999+ and growing', 'All off. Peace.'] },
+    text: {
+      roast: 'They text “we need to talk”. Your move, coward.',
+      sweet: 'Someone you care about writes “can we talk?” What do you do?',
+      nerd: 'Incoming message: “we need to talk”. Select a response strategy.',
+      chaos: 'A text arrives: “we need to talk”. The moon turns red. You…',
+      opts: ['Reply in four seconds', 'Write 11 drafts, send none', 'Seen. Silence. Mystery.', 'Call my best friend first'] },
+    public: {
+      roast: 'When did you last walk outside without checking your phone? Take your time.',
+      sweet: 'When did you last take a walk with no phone in your hand?',
+      nerd: 'Date of last recorded phone-free walk outdoors:',
+      chaos: 'The street has a pole in it. When were you last not looking at your screen?',
+      opts: ['Today, and I’m proud', 'This week, maybe', 'Honestly, can’t remember', 'Never. I’d walk into a pole.'] },
+    night: {
+      roast: '1 a.m. You say “just one more video”. How many videos later are you?',
+      sweet: 'It’s very late. “One more video” turns into…?',
+      nerd: 'At 1 a.m., how many videos does “just one more” average for you?',
+      chaos: 'The clock hits 1 a.m. and a voice whispers “one more video”. Final count:',
+      opts: ['Just one. I swear.', 'About five', 'Twenty, at least', 'I watched the sunrise'] }
+  },
+  week: {
+    roast: '{weekU} a week. That’s a part-time job with no salary and no holidays.',
+    sweet: '{weekU} a week together with your phone. Let’s see what that adds up to 💛',
+    nerd: '{hours} h/day × 365 days = {hoursYear} h/year. Remember this number.',
+    chaos: '{weekU} a week. Somewhere, a medieval peasant just fainted.' },
+  year: {
+    roast: '{daysYear} full days every single year. No sleep, no food, just scrolling. Impressive, honestly.',
+    sweet: 'Each year, {daysYear} whole days drift by inside that tiny screen. Mostly cat videos, probably.',
+    nerd: '{daysYearU} a year is {yearPct} of every calendar year, spent on a screen.',
+    chaos: '{daysYearU} a year. You could have built a very small boat and left.' },
+  tease: {
+    roast: 'Your result is ready. It’s… a lot. Swipe up if you’re brave.',
+    sweet: 'Your result is ready. Whatever the number, you’re doing okay. Swipe up 💫',
+    nerd: 'Computation complete. Result: significant. Swipe to render.',
+    chaos: 'The oracle has spoken. It is shouting. Swipe up to hear it.' },
+  personas: {
+    ghost: ['The Seen-Zone Phantom', 'You read it instantly and reply never. Messages go in. Nothing comes out.'],
+    anxious: ['The Low-Battery Gambler', 'You live at 7% and call it a lifestyle. Chargers fear you.'],
+    night: ['The Midnight Doomscroller', 'Your best content hours begin when everyone sensible has stopped.'],
+    hoard: ['The Notification Dragon', 'You sit on a glittering pile of unread alerts and you are not sharing.'],
+    overthink: ['The Draft Folder Poet', 'Eleven beautiful replies written. Zero sent. A tragic masterpiece.'],
+    monk: ['The Suspicious Monk', 'You claim inner peace. The screen time has questions.'],
+    doom: ['The Pole Walker', 'You navigate the city by peripheral vision and luck.'],
+    early: ['The Dawn Scroller', 'The sun rises. Your thumb rises faster.'],
+    snooze: ['The Snooze Strategist', 'You treat alarms as a negotiation. The alarm usually loses.'],
+    eager: ['The Instant Replier', 'The typing bubbles appear before the message has finished arriving.'],
+    squad: ['The Group Chat Senator', 'No decision is final until the group chat has voted.'],
+    tidy: ['The Inbox Zero Monk', 'Unread badges make you itch. Your phone is suspiciously clean.'],
+    planner: ['The Fully Charged Planner', 'Always at 100%, always prepared. You probably own a spare cable.'],
+    screen: ['The Screen Dragon', 'Your phone is less a device and more a limb. A very bright limb.'],
+    unicorn: ['The Rare Unicorn', 'Barely any screen time. Scientists would like a word with you.'],
+    casual: ['The Casual Scroller', 'Not too much, not too little. Suspiciously balanced.']
+  },
+  unlocked: '{mode} unlocked',
+  opening: {
+    roast: 'I watched you for {n} cards. Here’s the damage.',
+    sweet: 'Thank you for sharing with me. Here’s your little story.',
+    nerd: 'Analysis complete across {n} data points. Confidence: suspiciously high.',
+    chaos: 'The oracle awakens. The prophecy is, sadly, numeric.' },
+  verdict: {
+    roast: 'Verdict: {years} years of thumb workouts. Your thumbs are jacked. Your sunsets are not.',
+    sweet: 'Verdict: you’re doing okay. Small changes add up, and you have about {yearsAheadU} ahead.',
+    nerd: 'Verdict: {pct} of your waking hours are screen time. One hour less a day recovers {regainedU}.',
+    chaos: 'Verdict: the phone is winning, but the phone has no legs. Go for a walk and watch it panic.' },
+  numTitle: 'Days of your remaining life on your phone',
+  numSub: 'That’s about {years} years, and {pct} of your waking hours.',
+  twistTitle: 'Plot twist',
+  twist: 'Cut just one hour a day and you win back {regainedU}. That’s {tripsU}.',
+  movies: 'movies, two hours each', books: 'books, six hours each', laps: 'walks around Earth, no sleep',
+  noticedTitle: 'What the oracle noticed', barsTitle: 'Your algorithm profile',
+  noticed: {
+    night: 'It’s {time} and you’re up scrolling. The oracle respects the night shift.',
+    morning: '{time}. You started your day with an oracle instead of coffee. Bold.',
+    day: '{time}, broad daylight. Somewhere, a sunset is waiting for you to look up.',
+    evening: '{time}. The classic evening scroll, a timeless art.',
+    touch: 'You’re on a touchscreen. Your thumb has been briefed.',
+    computer: 'You’re on a computer, which means your phone is probably within arm’s reach right now.',
+    battery: 'Your battery is at {pct}. Noted.',
+    charging: 'Your battery is at {pct} and charging. Noted.',
+    low: 'Your battery is at {pct}. And you still opened this. Respect.',
+    tier: '{hoursU} a day puts you in “{tier}” territory.',
+    unliked: 'You never liked a single card. A tough crowd.' },
+  fineResult: 'A fun estimate that assumes a lifespan of {life} years and your own screen-time guess. It is not medical or scientific advice. Everything stays on your device unless you share it.',
+  share: {
+    hint: 'Your friend sees your number first, then gets a head-to-head result. The link contains your age, daily hours, mode and persona.',
+    challenge: 'Challenge a friend', copy: 'Copy my challenge', image: 'Share my result', card: 'Make a share card', again: 'Play again',
+    text: 'My phone will take about {daysU} of my life 📱 I’m {persona} {emoji}. Can you beat my number?',
+    will: 'My phone will take', twist: 'Plot twist: one hour less a day wins back {regainedU}.', ask: 'What’s your number?',
+    copied: 'Copied. Paste it anywhere.', blocked: 'Copy is blocked here. Use the share card instead.', failed: 'Could not draw the card here. Try the copy button.',
+    remember: 'The oracle remembers what you like.',
+    help: 'Press and hold the image on a phone, or right-click it on a computer, to save it.', close: 'Close' },
+  vs: {
+    tag: 'You’ve been challenged', hero: 'Beat <em>{name}</em>’s number', lede: 'Swipe through a few quick cards to get your own number. Fewer days wins.', start: 'Take the challenge ↑',
+    title: 'Head to head', you: 'You', them: 'Them', perDay: '{hoursU} a day',
+    roast: { win: 'You win by {diffU}. Try not to celebrate by scrolling.', lose: 'You lose by {diffU}. Even their thumbs feel sorry for you.', tie: 'A perfect tie. Two phones, zero dignity.' },
+    sweet: { win: 'You’re ahead by {diffU}. Be kind about it, they’re doing their best.', lose: 'They’re ahead by {diffU}. That’s okay, you can always catch up 💛', tie: 'Exactly the same number. What a lovely coincidence.' },
+    nerd: { win: 'Difference: {diffU} in your favour. Statistically significant smugness.', lose: 'Difference: {diffU} in their favour. More research, and fewer hours, required.', tie: 'Difference: 0 days. Rounding error suspected.' },
+    chaos: { win: 'You win by {diffU}. The phone gods throw you a very small parade.', lose: 'You lose by {diffU}. The phone gods point at you and whisper.', tie: 'A tie. The universe has glitched. Tell no one.' },
+    age: { more: 'You scroll more per day than they do, though. Age did some of the work.', less: 'You scroll less per day than they do, though. Age explains part of the gap.', same: 'Same hours a day. The difference is age.' } },
+  wheelTitle: 'Bonus: should you text them back?', wheelSub: 'Let the wheel decide. It has strong opinions.', spin: 'Spin the wheel', spinAgain: 'Spin again',
+  wheelAs: 'As {persona}, you will probably overthink it anyway.',
+  wheel: [
+    ['Text back now', 'Do it before you invent a reason not to.'],
+    ['Wait 3 hours', 'Mystery has a price, and it is exactly three hours.'],
+    ['Send a meme', 'Say nothing. Say everything.'],
+    ['Leave it on read', 'Bold. Powerful. Possibly cruel.'],
+    ['Call instead', 'Yes, with your actual voice. Deep breath.'],
+    ['Sleep on it', 'Tomorrow-you has better ideas and more battery.'],
+    ['Ask a friend first', 'The group chat shall decide.'],
+    ['Reply with “k”', 'The shortest way to start a very long argument.'] ],
+  aria: { welcome: 'Welcome', lang: 'Language', modes: 'The four modes the oracle can pick from', like: 'Like this card', card: 'Card {i} of {n}', younger: 'One year younger', older: 'One year older', age: 'Your age in years', hours: 'Hours on your phone per day', answers: 'Answers', time: 'What that time could be', wheel: 'Decision wheel', sheet: 'Your share card', image: 'Your result as an image card' }
+},
+
+fr: {
+  dir: 'ltr', locale: 'fr-FR', num: ['\u202f', ',', 4], pct: '{n} %',
+  n: {
+    day: { one: '{n} jour', other: '{n} jours' },
+    dayWord: { one: 'jour', other: 'jours' },
+    hour: { one: '{n} heure', other: '{n} heures' },
+    hoursADay: { one: 'heure par jour', other: 'heures par jour' },
+    trips: { one: '{n} road trip de trois jours', other: '{n} road trips de trois jours' },
+    yearsAhead: { one: '{n} belle année', other: '{n} belles années' },
+    daysOfMine: { one: 'jour de ma vie', other: 'jours de ma vie' },
+    daysOfTheirs: { one: 'jour de sa vie sur le téléphone, à {hoursU} par jour', other: 'jours de sa vie sur le téléphone, à {hoursU} par jour' },
+    liked: { one: 'Tu as liké {n} carte, et c’est comme ça que l’oracle a trouvé ton mode.', other: 'Tu as liké {n} cartes, et c’est comme ça que l’oracle a trouvé ton mode.' }
+  },
+  modes: { roast: ['Piquant', 'Mode piquant'], sweet: ['Doux', 'Mode doux'], nerd: ['Geek', 'Mode geek'], chaos: ['Chaos', 'Mode chaos'] },
+  of: function (name) { return name.replace(/^Le /, 'du ').replace(/^La /, 'de la ').replace(/^L’/, 'de l’'); },
+  hero: 'Combien de jours de ta vie <em>ton téléphone</em> va-t-il prendre ?',
+  lede: 'Fais défiler quelques cartes. L’oracle observe ce que tu touches, apprend quelles blagues tu aimes, puis te donne le chiffre.',
+  start: 'Commencer à scroller ↑',
+  fine: 'Tout se passe sur ton appareil. Rien de ce que tu touches n’est envoyé, et seul ton choix de langue est enregistré.',
+  learning: 'L’oracle apprend à te connaître…', learningYou: 'Il te cerne :',
+  ageOk: 'C’est moi', hoursOk: 'C’est la vérité', aWeek: '{weekU} par semaine', next: 'Suivant ↑', swipe: 'Swipe vers le haut',
+  tiers: ['Licorne rare', 'Humain équilibré', 'À point', 'Bien cuit', 'Charbon'],
+  age: {
+    roast: 'D’abord, ton âge. Ne mens pas, l’oracle le sent.',
+    sweet: 'Pour commencer, combien d’anniversaires as-tu déjà fêtés ?',
+    nerd: 'Donnée requise : ton âge, en années entières.',
+    chaos: 'Déclare ton âge, âme mortelle, et que les dieux du téléphone commencent.' },
+  hours: {
+    roast: 'Temps d’écran par jour. Le vrai chiffre, pas celui que tu donnes à ta mère.',
+    sweet: 'Un jour normal, combien de temps passes-tu avec ton téléphone ?',
+    nerd: 'Temps d’écran quotidien moyen, en heures. Tes réglages le connaissent.',
+    chaos: 'Combien d’heures par jour le petit rectangle lumineux te possède-t-il ?' },
+  q: {
+    wake: {
+      roast: 'La première chose que ta main attrape avant même que tes yeux s’ouvrent. Dis la vérité.',
+      sweet: 'Tout doucement… vers quoi tends-tu la main quand la journée commence ?',
+      nerd: 'Protocole matinal : quel objet touches-tu en premier au réveil ?',
+      chaos: 'À l’aube, un gobelin est assis sur ta poitrine. Tu attrapes…',
+      opts: ['Mon téléphone, évidemment', 'Toilettes, puis téléphone', 'Le bouton snooze. Neuf fois.', 'Rien. Je vis comme un moine.'] },
+    battery: {
+      roast: 'Ta batterie, là, maintenant. « Je la charge plus tard » n’est pas une réponse.',
+      sweet: 'Comment se sent la batterie de ton téléphone en ce moment ?',
+      nerd: 'Indique l’état de charge actuel de ton appareil.',
+      chaos: 'Ta batterie est un petit cœur. Son rythme, là, tout de suite :',
+      opts: ['Moins de 15 %. Je vis dangereusement', 'À peu près la moitié', 'Presque pleine', '100 %. Je prévois tout.'] },
+    notif: {
+      roast: 'Notifications non lues. Ne détourne pas le regard, compte-les.',
+      sweet: 'Comment vont tes notifications aujourd’hui ?',
+      nerd: 'Estime ton nombre actuel de notifications non lues.',
+      chaos: 'Tes notifications sont le trésor d’un dragon. Il est gros comment, le tas ?',
+      opts: ['Zéro. C’est ma religion', 'Quelques dizaines', '999+ et ça monte', 'Tout est coupé. La paix.'] },
+    text: {
+      roast: 'On t’écrit « il faut qu’on parle ». À toi de jouer, poule mouillée.',
+      sweet: 'Quelqu’un qui compte pour toi écrit « on peut parler ? ». Tu fais quoi ?',
+      nerd: 'Message entrant : « il faut qu’on parle ». Choisis une stratégie de réponse.',
+      chaos: 'Un message arrive : « il faut qu’on parle ». La lune devient rouge. Alors…',
+      opts: ['Je réponds en quatre secondes', 'J’écris 11 brouillons, j’en envoie zéro', 'Vu. Silence. Mystère.', 'Je consulte d’abord le groupe'] },
+    public: {
+      roast: 'Ta dernière sortie à pied sans regarder ton téléphone ? Prends ton temps.',
+      sweet: 'Ta dernière balade sans téléphone à la main, c’était quand ?',
+      nerd: 'Date de ta dernière marche en extérieur sans téléphone :',
+      chaos: 'Il y a un poteau dans la rue. Quand as-tu quitté ton écran des yeux pour la dernière fois ?',
+      opts: ['Aujourd’hui, et je m’en vante', 'Cette semaine, peut-être', 'Franchement, aucun souvenir', 'Jamais. Je me prendrais un poteau.'] },
+    night: {
+      roast: '1 h du matin. « Allez, une dernière vidéo. » Combien de vidéos plus tard es-tu encore là ?',
+      sweet: 'Il est très tard. « Encore une vidéo » devient… ?',
+      nerd: 'À 1 h du matin, « juste une dernière » fait combien de vidéos en moyenne ?',
+      chaos: 'Il est 1 h et une voix murmure « encore une vidéo ». Compte final :',
+      opts: ['Une seule. Promis.', 'Cinq environ', 'Vingt, au moins', 'J’ai vu le soleil se lever'] }
+  },
+  week: {
+    roast: '{weekU} par semaine. Un mi-temps sans salaire ni vacances.',
+    sweet: '{weekU} par semaine avec ton téléphone. Voyons ce que ça donne au bout du compte 💛',
+    nerd: '{hours} h/jour × 365 jours = {hoursYear} h/an. Retiens ce nombre.',
+    chaos: '{weekU} par semaine. Quelque part, un paysan du Moyen Âge vient de s’évanouir.' },
+  year: {
+    roast: '{daysYear} jours entiers chaque année. Sans dormir, sans manger, juste scroller. Impressionnant, honnêtement.',
+    sweet: 'Chaque année, {daysYear} jours entiers filent dans ce tout petit écran. Surtout des vidéos de chats, sans doute.',
+    nerd: '{daysYearU} par an, c’est {yearPct} de chaque année, passés devant un écran.',
+    chaos: '{daysYearU} par an. Tu aurais pu construire un tout petit bateau et partir.' },
+  tease: {
+    roast: 'Ton résultat est prêt. C’est… beaucoup. Swipe vers le haut si tu l’oses.',
+    sweet: 'Ton résultat est prêt. Quel que soit le chiffre, tu t’en sors bien. Swipe vers le haut 💫',
+    nerd: 'Calcul terminé. Résultat : significatif. Swipe pour l’afficher.',
+    chaos: 'L’oracle a parlé. Il hurle. Swipe vers le haut pour l’entendre.' },
+  personas: {
+    ghost: ['Le Fantôme du Vu', 'Tu lis tout de suite et tu ne réponds jamais. Les messages entrent. Rien ne ressort.'],
+    anxious: ['Le Flambeur à 7 %', 'Tu vis à 7 % et tu appelles ça un style de vie. Les chargeurs te craignent.'],
+    night: ['Le Doomscrolleur de Minuit', 'Tes meilleures heures commencent quand les gens raisonnables dorment déjà.'],
+    hoard: ['Le Dragon des Notifications', 'Tu veilles sur une montagne étincelante d’alertes non lues et tu ne partages pas.'],
+    overthink: ['Le Poète des Brouillons', 'Onze magnifiques réponses écrites. Zéro envoyée. Un chef-d’œuvre tragique.'],
+    monk: ['Le Moine Suspect', 'Tu prétends être en paix. Ton temps d’écran a des questions.'],
+    doom: ['L’Aimant à Poteaux', 'Tu traverses la ville grâce à ta vision périphérique et à la chance.'],
+    early: ['Le Scrolleur de l’Aube', 'Le soleil se lève. Ton pouce se lève plus vite.'],
+    snooze: ['Le Stratège du Snooze', 'Pour toi, le réveil est une négociation. En général, c’est lui qui perd.'],
+    eager: ['L’Éclair du Clavier', 'Les trois petits points apparaissent avant même que le message soit arrivé.'],
+    squad: ['Le Sénateur du Groupe', 'Aucune décision n’est définitive avant le vote du groupe.'],
+    tidy: ['Le Moine du Zéro Non-Lu', 'Les pastilles rouges te démangent. Ton téléphone est étrangement propre.'],
+    planner: ['Le Prévoyant à 100 %', 'Toujours à 100 %, toujours d’attaque. Tu as sûrement un câble de secours.'],
+    screen: ['Le Dragon de l’Écran', 'Ton téléphone n’est plus un appareil, c’est un membre. Un membre très lumineux.'],
+    unicorn: ['La Licorne Rare', 'Presque pas de temps d’écran. Des scientifiques aimeraient te parler.'],
+    casual: ['Le Scrolleur Tranquille', 'Ni trop, ni trop peu. Un équilibre suspect.']
+  },
+  unlocked: '{mode} débloqué',
+  opening: {
+    roast: 'Je t’observe depuis {n} cartes. Voici les dégâts.',
+    sweet: 'Merci pour ta confiance. Voici ta petite histoire.',
+    nerd: 'Analyse terminée sur {n} points de données. Confiance : étrangement élevée.',
+    chaos: 'L’oracle s’éveille. La prophétie est, hélas, chiffrée.' },
+  verdict: {
+    roast: 'Verdict : {years} ans de musculation du pouce. Tes pouces sont en béton. Tes couchers de soleil, moins.',
+    sweet: 'Verdict : tu t’en sors bien. Les petits changements s’additionnent, et il te reste environ {yearsAheadU}.',
+    nerd: 'Verdict : {pct} de tes heures éveillées passent devant un écran. Une heure de moins par jour te rend {regainedU}.',
+    chaos: 'Verdict : le téléphone est en train de gagner, mais il n’a pas de jambes. Va marcher et regarde-le paniquer.' },
+  numTitle: 'Jours de ta vie restante sur ton téléphone',
+  numSub: 'Soit environ {years} ans, et {pct} de tes heures éveillées.',
+  twistTitle: 'Rebondissement',
+  twist: 'Enlève juste une heure par jour et tu récupères {regainedU}. Soit {tripsU}.',
+  movies: 'films de deux heures', books: 'livres de six heures', laps: 'tours de la Terre à pied, sans dormir',
+  noticedTitle: 'Ce que l’oracle a remarqué', barsTitle: 'Ton profil d’algorithme',
+  noticed: {
+    night: 'Il est {time} et tu scrolles encore. L’oracle respecte l’équipe de nuit.',
+    morning: '{time}. Tu as commencé ta journée avec un oracle au lieu d’un café. Audacieux.',
+    day: '{time}, en plein jour. Quelque part, un coucher de soleil attend que tu lèves les yeux.',
+    evening: '{time}. Le scroll du soir, un grand classique.',
+    touch: 'Tu es sur un écran tactile. Ton pouce a été prévenu.',
+    computer: 'Tu es sur un ordinateur, donc ton téléphone est sûrement à portée de main.',
+    battery: 'Ta batterie est à {pct}. C’est noté.',
+    charging: 'Ta batterie est à {pct} et en charge. C’est noté.',
+    low: 'Ta batterie est à {pct}. Et tu as quand même ouvert ça. Respect.',
+    tier: '{hoursU} par jour : te voilà en zone « {tier} ».',
+    unliked: 'Tu n’as liké aucune carte. Public difficile.' },
+  fineResult: 'Une estimation pour rire, basée sur une vie de {life} ans et sur le temps d’écran que tu as indiqué. Ce n’est pas un avis médical ou scientifique. Tout reste sur ton appareil, sauf si tu le partages.',
+  share: {
+    hint: 'La personne voit d’abord ton chiffre, puis obtient un face-à-face. Le lien contient ton âge, tes heures par jour, ton mode et ton personnage.',
+    challenge: 'Défier quelqu’un', copy: 'Copier mon défi', image: 'Partager mon résultat', card: 'Créer une carte à partager', again: 'Rejouer',
+    text: 'Mon téléphone va prendre environ {daysU} de ma vie 📱 Je suis {persona} {emoji}. Tu peux faire mieux ?',
+    will: 'Mon téléphone va prendre', twist: 'Rebondissement : une heure de moins par jour, et je récupère {regainedU}.', ask: 'Et toi, ton chiffre ?',
+    copied: 'Copié. Colle-le où tu veux.', blocked: 'La copie est bloquée ici. Utilise plutôt la carte à partager.', failed: 'Impossible de dessiner la carte ici. Essaie le bouton de copie.',
+    remember: 'L’oracle se souvient de ce que tu aimes.',
+    help: 'Pour enregistrer l’image, appuie longuement dessus sur un téléphone, ou fais un clic droit sur un ordinateur.', close: 'Fermer' },
+  vs: {
+    tag: 'On te défie', hero: 'Bats le score <em>{of}</em>', lede: 'Fais défiler quelques cartes pour obtenir ton chiffre. Le plus petit gagne.', start: 'Relever le défi ↑',
+    title: 'Face-à-face', you: 'Toi', them: 'Adversaire', perDay: '{hoursU} par jour',
+    roast: { win: 'Tu gagnes de {diffU}. Évite de fêter ça en scrollant.', lose: 'Tu perds de {diffU}. Même ses pouces ont pitié de toi.', tie: 'Égalité parfaite. Deux téléphones, zéro dignité.' },
+    sweet: { win: 'Tu as {diffU} d’avance. Reste sympa, l’autre fait de son mieux.', lose: 'L’autre a {diffU} d’avance. Pas grave, tu peux toujours te rattraper 💛', tie: 'Exactement le même chiffre. Quelle jolie coïncidence.' },
+    nerd: { win: 'Écart : {diffU} en ta faveur. Fierté statistiquement significative.', lose: 'Écart : {diffU} en sa faveur. Plus de recherches, et moins d’heures, sont nécessaires.', tie: 'Écart : 0 jour. Erreur d’arrondi suspectée.' },
+    chaos: { win: 'Tu gagnes de {diffU}. Les dieux du téléphone t’offrent un tout petit défilé.', lose: 'Tu perds de {diffU}. Les dieux du téléphone te montrent du doigt en chuchotant.', tie: 'Égalité. L’univers a bugué. N’en parle à personne.' },
+    age: { more: 'Pourtant, tu scrolles plus par jour. L’âge a fait une partie du travail.', less: 'Pourtant, tu scrolles moins par jour. L’âge explique une partie de l’écart.', same: 'Mêmes heures par jour. La différence, c’est l’âge.' } },
+  wheelTitle: 'Bonus : faut-il lui répondre ?', wheelSub: 'Laisse la roue décider. Elle a des opinions très arrêtées.', spin: 'Lancer la roue', spinAgain: 'Relancer',
+  wheelAs: 'Et toi ({persona}), tu vas sûrement trop y réfléchir quand même.',
+  wheel: [
+    ['Réponds vite', 'Avant de t’inventer une raison de ne pas le faire.'],
+    ['Attends 3 heures', 'Le mystère a un prix, et c’est exactement trois heures.'],
+    ['Envoie un mème', 'Ne rien dire. Tout dire.'],
+    ['Laisse en vu', 'Audacieux. Puissant. Peut-être cruel.'],
+    ['Appelle plutôt', 'Oui, avec ta vraie voix. Respire un grand coup.'],
+    ['Dors dessus', 'Demain, tu auras de meilleures idées et plus de batterie.'],
+    ['Demande conseil', 'Le groupe tranchera.'],
+    ['Réponds « k »', 'Le chemin le plus court vers une très longue dispute.'] ],
+  aria: { welcome: 'Bienvenue', lang: 'Langue', modes: 'Les quatre modes que l’oracle peut choisir', like: 'Aimer cette carte', card: 'Carte {i} sur {n}', younger: 'Un an de moins', older: 'Un an de plus', age: 'Ton âge en années', hours: 'Heures par jour sur ton téléphone', answers: 'Réponses', time: 'Ce que ce temps pourrait être', wheel: 'Roue de décision', sheet: 'Ta carte à partager', image: 'Ton résultat sous forme d’image' }
+},
+
+es: {
+  dir: 'ltr', locale: 'es-ES', num: ['\u202f', ',', 5], pct: '{n} %',
+  n: {
+    day: { one: '{n} día', other: '{n} días' },
+    dayWord: { one: 'día', other: 'días' },
+    hour: { one: '{n} hora', other: '{n} horas' },
+    hoursADay: { one: 'hora al día', other: 'horas al día' },
+    trips: { one: '{n} escapada de tres días', other: '{n} escapadas de tres días' },
+    yearsAhead: { one: '{n} año precioso', other: '{n} años preciosos' },
+    daysOfMine: { one: 'día de mi vida', other: 'días de mi vida' },
+    daysOfTheirs: { one: 'día de su vida en el teléfono, con {hoursU} al día', other: 'días de su vida en el teléfono, con {hoursU} al día' },
+    liked: { one: 'Te gustó {n} tarjeta, y así el oráculo encontró tu modo.', other: 'Te gustaron {n} tarjetas, y así el oráculo encontró tu modo.' }
+  },
+  modes: { roast: ['Ácido', 'Modo ácido'], sweet: ['Suave', 'Modo suave'], nerd: ['Nerd', 'Modo nerd'], chaos: ['Caos', 'Modo caos'] },
+  of: function (name) { return name.replace(/^El /, 'del '); },
+  hero: '¿Cuántos días de tu vida se llevará <em>tu teléfono</em>?',
+  lede: 'Desliza unas tarjetas rápidas. El oráculo observa lo que tocas, aprende qué chistes te gustan y luego te dice el número.',
+  start: 'Empezar a deslizar ↑',
+  fine: 'Todo funciona en tu dispositivo. Nada de lo que tocas se envía a ningún sitio, y solo se guarda el idioma que eliges.',
+  learning: 'El oráculo te está conociendo…', learningYou: 'Te va conociendo:',
+  ageOk: 'Soy yo', hoursOk: 'Es la verdad', aWeek: '{weekU} a la semana', next: 'Siguiente ↑', swipe: 'Desliza hacia arriba',
+  tiers: ['Unicornio raro', 'Humano sano', 'Al punto', 'Bien cocido', 'Carbón'],
+  age: {
+    roast: 'Primero, tu edad. No mientas, el oráculo lo huele.',
+    sweet: 'Para empezar, ¿cuántos cumpleaños has celebrado ya?',
+    nerd: 'Dato requerido: tu edad, en años enteros.',
+    chaos: 'Declara tu edad, mortal, para que los dioses del teléfono puedan empezar.' },
+  hours: {
+    roast: 'Tiempo de pantalla al día. El de verdad, no el que le dices a tu madre.',
+    sweet: 'En un día normal, ¿cuánto tiempo pasas con tu teléfono?',
+    nerd: 'Tiempo de pantalla diario medio, en horas. Tus ajustes lo saben.',
+    chaos: '¿Cuántas horas al día te posee el pequeño rectángulo brillante?' },
+  q: {
+    wake: {
+      roast: 'Lo primero que agarra tu mano antes de que se abran tus ojos. Di la verdad.',
+      sweet: 'Con calma… ¿qué buscas con la mano cuando empieza el día?',
+      nerd: 'Protocolo matutino: ¿qué objeto tocas primero al despertar?',
+      chaos: 'Al amanecer hay un duende sentado en tu pecho. Agarras…',
+      opts: ['Mi teléfono, obviamente', 'Baño y luego teléfono', 'Posponer alarma. Nueve veces.', 'Nada. Llevo vida de monje.'] },
+    battery: {
+      roast: 'Tu batería, ahora mismo. «Luego la cargo» no es una respuesta.',
+      sweet: '¿Cómo se siente la batería de tu teléfono en este momento?',
+      nerd: 'Indica el estado de carga actual de tu dispositivo.',
+      chaos: 'Tu batería es un corazoncito. Su ritmo ahora mismo:',
+      opts: ['Menos del 15 %. Vivo al límite', 'Más o menos a la mitad', 'Casi llena', '100 %. Lo planifico todo.'] },
+    notif: {
+      roast: 'Notificaciones sin leer. No apartes la mirada, cuéntalas.',
+      sweet: '¿Qué tal están hoy tus notificaciones?',
+      nerd: 'Estima tu número actual de notificaciones sin leer.',
+      chaos: 'Tus notificaciones son el tesoro de un dragón. ¿Qué tamaño tiene el montón?',
+      opts: ['Cero. Es mi religión', 'Unas decenas', '999+ y subiendo', 'Todas apagadas. Paz.'] },
+    text: {
+      roast: 'Te escriben «tenemos que hablar». Te toca, gallina.',
+      sweet: 'Alguien que te importa escribe «¿podemos hablar?». ¿Qué haces?',
+      nerd: 'Mensaje entrante: «tenemos que hablar». Elige una estrategia de respuesta.',
+      chaos: 'Llega un mensaje: «tenemos que hablar». La luna se pone roja. Y tú…',
+      opts: ['Respondo en cuatro segundos', 'Escribo 11 borradores, envío cero', 'Visto. Silencio. Misterio.', 'Consulto primero al grupo'] },
+    public: {
+      roast: '¿Cuándo fue la última vez que saliste a caminar sin mirar el teléfono? Tómate tu tiempo.',
+      sweet: '¿Cuándo diste tu último paseo sin el teléfono en la mano?',
+      nerd: 'Fecha del último paseo al aire libre sin teléfono:',
+      chaos: 'Hay un poste en la calle. ¿Cuándo fue la última vez que no mirabas la pantalla?',
+      opts: ['Hoy, y con orgullo', 'Esta semana, quizás', 'La verdad, no me acuerdo', 'Nunca. Chocaría con un poste.'] },
+    night: {
+      roast: 'La 1 de la mañana. Dices «solo un video más». ¿Cuántos videos después sigues ahí?',
+      sweet: 'Es muy tarde. «Un video más» se convierte en…',
+      nerd: 'A la 1 de la mañana, ¿a cuántos videos equivale «solo uno más»?',
+      chaos: 'Es la 1 y una voz susurra «un video más». Recuento final:',
+      opts: ['Solo uno. Lo juro.', 'Unos cinco', 'Veinte, como mínimo', 'Vi salir el sol'] }
+  },
+  week: {
+    roast: '{weekU} a la semana. Un trabajo de media jornada sin sueldo ni vacaciones.',
+    sweet: '{weekU} a la semana con tu teléfono. Veamos en qué se convierte eso 💛',
+    nerd: '{hours} h/día × 365 días = {hoursYear} h/año. Recuerda este número.',
+    chaos: '{weekU} a la semana. En algún lugar, un campesino medieval acaba de desmayarse.' },
+  year: {
+    roast: '{daysYear} días enteros cada año. Sin dormir, sin comer, solo scroll. Impresionante, la verdad.',
+    sweet: 'Cada año, {daysYear} días enteros se van dentro de esa pantallita. Casi todo videos de gatos, seguramente.',
+    nerd: '{daysYearU} al año son el {yearPct} de cada año, frente a una pantalla.',
+    chaos: '{daysYearU} al año. Podrías haber construido un barquito e irte.' },
+  tease: {
+    roast: 'Tu resultado está listo. Es… mucho. Desliza hacia arriba si te atreves.',
+    sweet: 'Tu resultado está listo. Sea cual sea el número, lo estás haciendo bien. Desliza hacia arriba 💫',
+    nerd: 'Cálculo completo. Resultado: significativo. Desliza para verlo.',
+    chaos: 'El oráculo ha hablado. Está gritando. Desliza hacia arriba para oírlo.' },
+  personas: {
+    ghost: ['El Fantasma del Visto', 'Lo lees al instante y no respondes nunca. Los mensajes entran. Nada sale.'],
+    anxious: ['El Apostador del 7 %', 'Vives al 7 % y lo llamas estilo de vida. Los cargadores te temen.'],
+    night: ['El Doomscroller de Medianoche', 'Tus mejores horas empiezan cuando la gente sensata ya paró.'],
+    hoard: ['El Dragón de las Notificaciones', 'Duermes sobre una montaña brillante de alertas sin leer y no piensas compartirla.'],
+    overthink: ['El Poeta de los Borradores', 'Once respuestas preciosas escritas. Cero enviadas. Una obra maestra trágica.'],
+    monk: ['El Monje Sospechoso', 'Dices tener paz interior. Tu tiempo de pantalla tiene preguntas.'],
+    doom: ['El Imán de Postes', 'Recorres la ciudad con visión periférica y suerte.'],
+    early: ['El Scroller del Amanecer', 'Sale el sol. Tu pulgar sale antes.'],
+    snooze: ['El Estratega de la Alarma', 'Para ti la alarma es una negociación. Suele perder la alarma.'],
+    eager: ['El Respondedor Relámpago', 'Los tres puntitos aparecen antes de que termine de llegar el mensaje.'],
+    squad: ['El Senador del Grupo', 'Ninguna decisión es definitiva hasta que vota el grupo.'],
+    tidy: ['El Monje del Cero Pendientes', 'Los globitos rojos te dan picazón. Tu teléfono está sospechosamente limpio.'],
+    planner: ['El Previsor al 100 %', 'Siempre al 100 %, siempre a punto. Seguro que tienes un cable de repuesto.'],
+    screen: ['El Dragón de la Pantalla', 'Tu teléfono ya no es un aparato, es una extremidad. Una muy brillante.'],
+    unicorn: ['El Unicornio Raro', 'Casi nada de pantalla. A la ciencia le gustaría hablar contigo.'],
+    casual: ['El Scroller Casual', 'Ni mucho ni poco. Un equilibrio sospechoso.']
+  },
+  unlocked: '{mode} desbloqueado',
+  opening: {
+    roast: 'Te observé durante {n} tarjetas. Estos son los daños.',
+    sweet: 'Gracias por tu confianza. Esta es tu pequeña historia.',
+    nerd: 'Análisis completo de {n} puntos de datos. Confianza: sospechosamente alta.',
+    chaos: 'El oráculo despierta. La profecía es, por desgracia, numérica.' },
+  verdict: {
+    roast: 'Veredicto: {years} años de gimnasio para pulgares. Tus pulgares están fuertes. Tus atardeceres, no.',
+    sweet: 'Veredicto: lo estás haciendo bien. Los pequeños cambios suman, y te quedan unos {yearsAheadU} por delante.',
+    nerd: 'Veredicto: el {pct} de tus horas de vigilia es tiempo de pantalla. Una hora menos al día recupera {regainedU}.',
+    chaos: 'Veredicto: el teléfono va ganando, pero no tiene piernas. Sal a caminar y mira cómo entra en pánico.' },
+  numTitle: 'Días de la vida que te queda en tu teléfono',
+  numSub: 'Son unos {years} años, y el {pct} de tus horas de vigilia.',
+  twistTitle: 'Giro inesperado',
+  twist: 'Quita solo una hora al día y recuperas {regainedU}. Son {tripsU}.',
+  movies: 'películas de dos horas', books: 'libros de seis horas', laps: 'vueltas a la Tierra a pie, sin dormir',
+  noticedTitle: 'Lo que notó el oráculo', barsTitle: 'Tu perfil del algoritmo',
+  noticed: {
+    night: '{time} y sigues deslizando. El oráculo respeta el turno de noche.',
+    morning: '{time}. Empezaste el día con un oráculo en vez de un café. Atrevido.',
+    day: '{time}, a plena luz del día. En algún lugar, un atardecer espera a que levantes la vista.',
+    evening: '{time}. El clásico scroll nocturno, un arte eterno.',
+    touch: 'Estás en una pantalla táctil. Tu pulgar ya está avisado.',
+    computer: 'Esto no es un teléfono, así que el tuyo seguramente está al alcance de la mano.',
+    battery: 'Tu batería está al {pct}. Anotado.',
+    charging: 'Tu batería está al {pct} y cargando. Anotado.',
+    low: 'Tu batería está al {pct}. Y aun así abriste esto. Respeto.',
+    tier: 'Con {hoursU} al día estás en zona «{tier}».',
+    unliked: 'No te gustó ni una tarjeta. Público difícil.' },
+  fineResult: 'Un cálculo para divertirse que supone una vida de {life} años y usa el tiempo de pantalla que indicaste. No es un consejo médico ni científico. Todo se queda en tu dispositivo, salvo que lo compartas.',
+  share: {
+    hint: 'La otra persona ve primero tu número y luego obtiene un cara a cara. El enlace contiene tu edad, tus horas al día, tu modo y tu personaje.',
+    challenge: 'Retar a alguien', copy: 'Copiar mi reto', image: 'Compartir mi resultado', card: 'Crear una tarjeta para compartir', again: 'Jugar otra vez',
+    text: 'Mi teléfono se llevará unos {daysU} de mi vida 📱 Soy {persona} {emoji}. ¿Puedes bajar de ahí?',
+    will: 'Mi teléfono se llevará', twist: 'Giro inesperado: con una hora menos al día recupero {regainedU}.', ask: '¿Cuál es tu número?',
+    copied: 'Copiado. Pégalo donde quieras.', blocked: 'Aquí no se puede copiar. Usa la tarjeta para compartir.', failed: 'No se pudo dibujar la tarjeta. Prueba el botón de copiar.',
+    remember: 'El oráculo recuerda lo que te gusta.',
+    help: 'Para guardar la imagen, mantenla pulsada con el dedo o haz clic derecho sobre ella.', close: 'Cerrar' },
+  vs: {
+    tag: 'Te han retado', hero: 'Mejora el número <em>{of}</em>', lede: 'Desliza unas tarjetas rápidas y descubre tu número. Gana el más bajo.', start: 'Aceptar el reto ↑',
+    title: 'Cara a cara', you: 'Tú', them: 'Rival', perDay: '{hoursU} al día',
+    roast: { win: 'Ganas por {diffU}. Intenta no celebrarlo haciendo scroll.', lose: 'Pierdes por {diffU}. Hasta sus pulgares sienten pena por ti.', tie: 'Empate perfecto. Dos teléfonos, cero dignidad.' },
+    sweet: { win: 'Llevas {diffU} de ventaja. Sé amable, hace lo que puede.', lose: 'Te lleva {diffU} de ventaja. No pasa nada, siempre puedes remontar 💛', tie: 'Exactamente el mismo número. Qué bonita coincidencia.' },
+    nerd: { win: 'Diferencia: {diffU} a tu favor. Orgullo estadísticamente significativo.', lose: 'Diferencia: {diffU} a su favor. Se requiere más investigación y menos horas.', tie: 'Diferencia: 0 días. Se sospecha un error de redondeo.' },
+    chaos: { win: 'Ganas por {diffU}. Los dioses del teléfono te hacen un desfile muy pequeño.', lose: 'Pierdes por {diffU}. Los dioses del teléfono te señalan y susurran.', tie: 'Empate. El universo tuvo un fallo. No se lo digas a nadie.' },
+    age: { more: 'Aunque usas el teléfono más horas al día. La edad hizo parte del trabajo.', less: 'Aunque usas el teléfono menos horas al día. La edad explica parte de la diferencia.', same: 'Las mismas horas al día. La diferencia es la edad.' } },
+  wheelTitle: 'Extra: ¿deberías responderle?', wheelSub: 'Deja que decida la ruleta. Tiene opiniones muy firmes.', spin: 'Girar la ruleta', spinAgain: 'Girar otra vez',
+  wheelAs: 'Y tú ({persona}) seguro que le darás demasiadas vueltas igualmente.',
+  wheel: [
+    ['Responde ya', 'Antes de inventarte una razón para no hacerlo.'],
+    ['Espera 3 horas', 'El misterio tiene un precio, y son exactamente tres horas.'],
+    ['Manda un meme', 'No digas nada. Dilo todo.'],
+    ['Déjalo en visto', 'Atrevido. Poderoso. Quizás cruel.'],
+    ['Mejor llama', 'Sí, con tu voz de verdad. Respira hondo.'],
+    ['Duerme primero', 'Mañana tendrás mejores ideas y más batería.'],
+    ['Pide consejo', 'Que decida el grupo.'],
+    ['Responde «k»', 'El camino más corto a una discusión muy larga.'] ],
+  aria: { welcome: 'Bienvenida', lang: 'Idioma', modes: 'Los cuatro modos que puede elegir el oráculo', like: 'Me gusta esta tarjeta', card: 'Tarjeta {i} de {n}', younger: 'Un año menos', older: 'Un año más', age: 'Tu edad en años', hours: 'Horas al día en tu teléfono', answers: 'Respuestas', time: 'Lo que podría ser ese tiempo', wheel: 'Ruleta de decisiones', sheet: 'Tu tarjeta para compartir', image: 'Tu resultado como imagen' }
+},
+
+ar: {
+  dir: 'rtl', locale: 'ar-u-nu-latn', num: [',', '.', 4], pct: '{n}%',
+  n: {
+    day: { one: 'يوم واحد', two: 'يومين', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' },
+    dayWord: { one: 'يوم', two: 'يومان', few: 'أيام', many: 'يومًا', other: 'يوم' },
+    hour: { one: 'ساعة واحدة', two: 'ساعتين', few: '{n} ساعات', many: '{n} ساعة', other: '{n} ساعة' },
+    hoursADay: { few: 'ساعات يوميًا', other: 'ساعة يوميًا' },
+    trips: { few: '{n} رحلات برية مدتها ثلاثة أيام', other: '{n} رحلة برية مدتها ثلاثة أيام' },
+    yearsAhead: { few: '{n} سنوات جميلة', other: '{n} سنة جميلة' },
+    daysOfMine: { few: 'أيام من حياتي', many: 'يومًا من حياتي', other: 'يوم من حياتي' },
+    daysOfTheirs: { few: 'أيام من حياته على الهاتف، بمعدل {hoursU} يوميًا', many: 'يومًا من حياته على الهاتف، بمعدل {hoursU} يوميًا', other: 'يوم من حياته على الهاتف، بمعدل {hoursU} يوميًا' },
+    liked: { one: 'أعجبتك بطاقة واحدة، وهكذا عرف العرّاف وضعك.', two: 'أعجبتك بطاقتان، وهكذا عرف العرّاف وضعك.', few: 'أعجبتك {n} بطاقات، وهكذا عرف العرّاف وضعك.', other: 'أعجبتك {n} بطاقة، وهكذا عرف العرّاف وضعك.' }
+  },
+  modes: { roast: ['لاذع', 'الوضع اللاذع'], sweet: ['لطيف', 'الوضع اللطيف'], nerd: ['علمي', 'الوضع العلمي'], chaos: ['فوضوي', 'الوضع الفوضوي'] },
+  hero: 'كم يومًا من حياتك سيأخذ <em>هاتفك</em>؟',
+  lede: 'مرّر بضع بطاقات سريعة. العرّاف يراقب ما تلمسه، ويتعلّم أي النكات تعجبك، ثم يخبرك بالرقم.',
+  start: 'ابدأ التمرير ↑',
+  fine: 'كل شيء يعمل على جهازك. لا يُرسَل شيء مما تلمسه إلى أي مكان، ولا يُحفظ سوى اختيارك للغة.',
+  learning: 'العرّاف يتعرّف عليك…', learningYou: 'يتعرّف عليك:',
+  ageOk: 'هذا أنا', hoursOk: 'هذه هي الحقيقة', aWeek: '{weekU} في الأسبوع', next: 'التالي ↑', swipe: 'اسحب للأعلى',
+  tiers: ['يونيكورن نادر', 'إنسان متوازن', 'نصف استواء', 'مطهو جيدًا', 'فحم'],
+  age: {
+    roast: 'أولًا، عمرك. لا تكذب، فالعرّاف يشمّ الكذب.',
+    sweet: 'للبداية، كم عيد ميلاد احتفلت به حتى الآن؟',
+    nerd: 'مُدخل مطلوب: عمرك بالسنوات الكاملة.',
+    chaos: 'أعلن عمرك أيها الفاني، كي تبدأ عفاريت الهاتف عملها.' },
+  hours: {
+    roast: 'وقت الشاشة اليومي. الرقم الحقيقي، لا الرقم الذي تقوله لأمك.',
+    sweet: 'في يوم عادي، كم من الوقت تقضيه مع هاتفك؟',
+    nerd: 'متوسط وقت الشاشة اليومي بالساعات. إعدادات هاتفك تعرفه.',
+    chaos: 'كم ساعة في اليوم يمتلكك المستطيل الصغير المضيء؟' },
+  q: {
+    wake: {
+      roast: 'أول شيء تمسكه يدك قبل أن تُفتح عيناك. قل الحقيقة.',
+      sweet: 'على مهل… إلى ماذا تمتد يدك حين يبدأ اليوم؟',
+      nerd: 'بروتوكول الصباح: ما أول شيء تلمسه بعد الاستيقاظ؟',
+      chaos: 'عند الفجر، يجلس عفريت على صدرك. فتمسك…',
+      opts: ['هاتفي، طبعًا', 'الحمّام، ثم الهاتف', 'زر الغفوة. تسع مرات.', 'لا شيء. أعيش كالنسّاك.'] },
+    battery: {
+      roast: 'نسبة بطاريتك الآن. «سأشحنها لاحقًا» ليست إجابة.',
+      sweet: 'كيف حال بطارية هاتفك في هذه اللحظة؟',
+      nerd: 'اذكر مستوى الشحن الحالي لجهازك.',
+      chaos: 'بطاريتك قلب صغير. نبضه الآن:',
+      opts: ['أقل من 15%. أعيش على الحافة', 'النصف تقريبًا', 'شبه ممتلئة', '100%. أخطّط لكل شيء.'] },
+    notif: {
+      roast: 'إشعارات غير مقروءة. لا تُشِح بنظرك، عُدّها.',
+      sweet: 'كيف حال إشعاراتك اليوم؟',
+      nerd: 'قدّر عدد إشعاراتك غير المقروءة حاليًا.',
+      chaos: 'إشعاراتك كنز يحرسه تنين. ما حجم الكومة؟',
+      opts: ['صفر. هذا مبدأ حياتي', 'بضع عشرات', '+999 وفي ازدياد', 'كلها مكتومة. سلام.'] },
+    text: {
+      roast: 'تصلك رسالة: «يجب أن نتحدث». دورك أيها الجبان.',
+      sweet: 'شخص يهمّك يكتب: «هل يمكننا أن نتحدث؟» ماذا تفعل؟',
+      nerd: 'رسالة واردة: «يجب أن نتحدث». اختر استراتيجية للرد.',
+      chaos: 'تصل رسالة: «يجب أن نتحدث». يحمرّ القمر. وأنت…',
+      opts: ['أرد خلال أربع ثوانٍ', 'أكتب 11 مسودة ولا أرسل شيئًا', 'تمت المشاهدة. صمت. غموض.', 'أستشير المجموعة أولًا'] },
+    public: {
+      roast: 'متى مشيت في الخارج آخر مرة دون أن تنظر إلى هاتفك؟ خذ وقتك.',
+      sweet: 'متى كانت آخر نزهة لك بلا هاتف في يدك؟',
+      nerd: 'تاريخ آخر نزهة مسجّلة بلا هاتف:',
+      chaos: 'في الشارع عمود. متى كانت آخر مرة رفعت فيها عينيك عن الشاشة؟',
+      opts: ['اليوم، وأفتخر بذلك', 'هذا الأسبوع، ربما', 'بصراحة، لا أتذكر', 'أبدًا. سأصطدم بعمود.'] },
+    night: {
+      roast: 'الواحدة بعد منتصف الليل. تقول «فيديو واحد فقط». بعد كم فيديو توقفت؟',
+      sweet: 'الوقت متأخر جدًا. «فيديو واحد أخير» يتحوّل إلى…؟',
+      nerd: 'عند الواحدة ليلًا، كم فيديو يساوي «واحد أخير» في المتوسط؟',
+      chaos: 'تدقّ الواحدة ليلًا ويهمس صوت: «فيديو واحد أخير». العدد النهائي:',
+      opts: ['واحد فقط. وعد.', 'حوالي خمسة', 'عشرون على الأقل', 'شاهدت شروق الشمس'] }
+  },
+  week: {
+    roast: '{weekU} في الأسبوع. وظيفة بدوام جزئي، بلا راتب ولا إجازات.',
+    sweet: '{weekU} في الأسبوع برفقة هاتفك. لنرَ ما الذي سيتجمّع من ذلك 💛',
+    nerd: '{hoursU} × 365 يومًا = {hoursYear} ساعة في السنة. تذكّر هذا الرقم.',
+    chaos: '{weekU} في الأسبوع. في مكان ما، أُغمي للتو على فلاح من العصور الوسطى.' },
+  year: {
+    roast: '{daysYearU} كل سنة. بلا نوم ولا طعام، تمرير فقط. مثير للإعجاب، بصراحة.',
+    sweet: 'كل سنة، تمنح تلك الشاشة الصغيرة {daysYearU}. معظمها فيديوهات قطط على الأرجح.',
+    nerd: '{daysYearU} في السنة تعني {yearPct} من كل سنة، أمام شاشة.',
+    chaos: '{daysYearU} في السنة. كان بإمكانك أن تبني قاربًا صغيرًا جدًا وترحل.' },
+  tease: {
+    roast: 'نتيجتك جاهزة. إنها… كثيرة. اسحب للأعلى إن كنت تجرؤ.',
+    sweet: 'نتيجتك جاهزة. مهما كان الرقم، أنت بخير. اسحب للأعلى 💫',
+    nerd: 'اكتمل الحساب. النتيجة: ذات دلالة. اسحب لعرضها.',
+    chaos: 'نطق العرّاف. إنه يصرخ. اسحب للأعلى لتسمعه.' },
+  personas: {
+    ghost: ['شبح «تمت المشاهدة»', 'تقرأ فورًا ولا ترد أبدًا. الرسائل تدخل. ولا شيء يخرج.'],
+    anxious: ['مغامر البطارية الفارغة', 'تعيش على 7% وتسمّي ذلك أسلوب حياة. الشواحن تخافك.'],
+    night: ['متصفّح منتصف الليل', 'أفضل ساعاتك تبدأ حين ينام العقلاء.'],
+    hoard: ['تنين الإشعارات', 'تجلس على كومة لامعة من التنبيهات غير المقروءة ولا تنوي مشاركتها.'],
+    overthink: ['شاعر المسودات', 'أحد عشر ردًا جميلًا. لم يُرسَل منها شيء. تحفة مأساوية.'],
+    monk: ['الناسك المشبوه', 'تدّعي السلام الداخلي. لدى وقت شاشتك بعض الأسئلة.'],
+    doom: ['مغناطيس الأعمدة', 'تتنقّل في المدينة بالرؤية الجانبية والحظ.'],
+    early: ['متصفّح الفجر', 'تشرق الشمس. وإبهامك يسبقها.'],
+    snooze: ['خبير الغفوات', 'المنبّه عندك مجرد مفاوضات. وغالبًا ما يخسر المنبّه.'],
+    eager: ['صاعقة الردود', 'تظهر نقاط الكتابة قبل أن تصل الرسالة كاملة.'],
+    squad: ['سيناتور المجموعة', 'لا قرار نهائيًا قبل أن تصوّت المجموعة.'],
+    tidy: ['ناسك الصندوق الفارغ', 'الشارات الحمراء تسبّب لك الحكة. هاتفك نظيف بشكل مريب.'],
+    planner: ['المخطِّط المشحون بالكامل', 'دائمًا على 100%، ودائمًا على استعداد. لديك على الأرجح كابل احتياطي.'],
+    screen: ['تنين الشاشة', 'هاتفك لم يعد جهازًا، بل صار طرفًا من أطرافك. طرفًا شديد السطوع.'],
+    unicorn: ['اليونيكورن النادر', 'بالكاد تستخدم الشاشة. العلماء يريدون التحدث معك.'],
+    casual: ['المتصفّح الهادئ', 'لا كثير ولا قليل. توازن مريب.']
+  },
+  unlocked: 'تم فتح {mode}',
+  opening: {
+    roast: 'راقبتك طوال {n} بطاقات. إليك حجم الأضرار.',
+    sweet: 'شكرًا على ثقتك. إليك قصتك الصغيرة.',
+    nerd: 'اكتمل التحليل عبر {n} نقاط بيانات. درجة الثقة: مرتفعة بشكل مريب.',
+    chaos: 'يستيقظ العرّاف. النبوءة، للأسف، رقمية.' },
+  verdict: {
+    roast: 'الحكم: {years} سنة من تمارين الإبهام. إبهامك مفتول العضلات. أما مشاهد الغروب فلا.',
+    sweet: 'الحكم: أنت بخير. التغييرات الصغيرة تتراكم، وأمامك نحو {yearsAheadU}.',
+    nerd: 'الحكم: {pct} من ساعات يقظتك وقت شاشة. ساعة أقل في اليوم تعيد إليك {regainedU}.',
+    chaos: 'الحكم: الهاتف يفوز، لكنه بلا ساقين. اخرج للمشي وشاهده وهو يرتعب.' },
+  numTitle: 'أيام من حياتك المتبقية على هاتفك',
+  numSub: 'أي نحو {years} سنة، و{pct} من ساعات يقظتك.',
+  twistTitle: 'مفاجأة',
+  twist: 'قلّل ساعة واحدة فقط في اليوم وستستعيد {regainedU}. أي {tripsU}.',
+  movies: 'أفلام، ساعتان لكل فيلم', books: 'كتب، ست ساعات لكل كتاب', laps: 'جولات حول الأرض سيرًا، بلا نوم',
+  noticedTitle: 'ما لاحظه العرّاف', barsTitle: 'ملفك في الخوارزمية',
+  noticed: {
+    night: 'الساعة {time} وما زلت تمرّر. العرّاف يحترم المناوبة الليلية.',
+    morning: '{time}. بدأت يومك بعرّاف بدل القهوة. جريء.',
+    day: '{time}، في وضح النهار. في مكان ما، غروبٌ ينتظر أن ترفع رأسك.',
+    evening: '{time}. تمرير المساء الكلاسيكي، فن خالد.',
+    touch: 'أنت على شاشة لمس. تم إبلاغ إبهامك.',
+    computer: 'أنت على حاسوب، أي أن هاتفك على الأرجح في متناول يدك الآن.',
+    battery: 'بطاريتك عند {pct}. عُلم.',
+    charging: 'بطاريتك عند {pct} وقيد الشحن. عُلم.',
+    low: 'بطاريتك عند {pct}. ومع ذلك فتحت هذا. احترام.',
+    tier: 'مع {hoursU} يوميًا، أنت في منطقة «{tier}».',
+    unliked: 'لم تعجبك أي بطاقة. جمهور صعب.' },
+  fineResult: 'تقدير للمرح يفترض عمرًا من {life} سنة ويعتمد على وقت الشاشة الذي أدخلته. ليس نصيحة طبية أو علمية. يبقى كل شيء على جهازك ما لم تشاركه.',
+  share: {
+    hint: 'يرى صديقك رقمك أولًا، ثم يحصل على مواجهة مباشرة. يحتوي الرابط على عمرك وساعاتك اليومية ووضعك وشخصيتك.',
+    challenge: 'تحدَّ صديقًا', copy: 'انسخ التحدي', image: 'شارك نتيجتي', card: 'أنشئ بطاقة للمشاركة', again: 'العب مجددًا',
+    text: 'هاتفي سيأخذ نحو {daysU} من حياتي 📱 أنا {persona} {emoji}. هل رقمك أقل؟',
+    will: 'هاتفي سيأخذ', twist: 'مفاجأة: ساعة أقل في اليوم تعيد إليّ {regainedU}.', ask: 'وما رقمك أنت؟',
+    copied: 'تم النسخ. الصقه أينما تريد.', blocked: 'النسخ محظور هنا. استخدم بطاقة المشاركة.', failed: 'تعذّر رسم البطاقة هنا. جرّب زر النسخ.',
+    remember: 'العرّاف يتذكّر ما يعجبك.',
+    help: 'لحفظ الصورة، اضغط عليها مطولًا على الهاتف، أو انقر بزر الفأرة الأيمن على الحاسوب.', close: 'إغلاق' },
+  vs: {
+    tag: 'وصلك تحدٍّ', hero: 'اهزم رقم <em>{name}</em>', lede: 'مرّر بضع بطاقات سريعة لتعرف رقمك. الرقم الأقل يفوز.', start: 'اقبل التحدي ↑',
+    title: 'وجهًا لوجه', you: 'أنت', them: 'منافسك', perDay: '{hoursU} يوميًا',
+    roast: { win: 'فزت بفارق {diffU}. حاول ألا تحتفل بالتمرير.', lose: 'خسرت بفارق {diffU}. حتى إبهام منافسك يشفق عليك.', tie: 'تعادل تام. هاتفان، وكرامة صفر.' },
+    sweet: { win: 'أنت متقدّم بفارق {diffU}. كن لطيفًا، فمنافسك يبذل جهده.', lose: 'منافسك متقدّم بفارق {diffU}. لا بأس، يمكنك اللحاق به دائمًا 💛', tie: 'الرقم نفسه تمامًا. يا لها من مصادفة جميلة.' },
+    nerd: { win: 'الفارق: {diffU} لصالحك. غرور ذو دلالة إحصائية.', lose: 'الفارق: {diffU} لصالح منافسك. يلزم مزيد من البحث وساعات أقل.', tie: 'الفارق: صفر. يُشتبه في خطأ تقريب.' },
+    chaos: { win: 'فزت بفارق {diffU}. عفاريت الهاتف تقيم لك موكبًا صغيرًا جدًا.', lose: 'خسرت بفارق {diffU}. عفاريت الهاتف تشير إليك وتتهامس.', tie: 'تعادل. أصاب الكون خلل. لا تخبر أحدًا.' },
+    age: { more: 'لكنك تمرّر أكثر منه في اليوم. العمر قام بجزء من العمل.', less: 'لكنك تمرّر أقل منه في اليوم. العمر يفسّر جزءًا من الفارق.', same: 'الساعات نفسها يوميًا. الفارق هو العمر.' } },
+  wheelTitle: 'إضافة: هل ترد على الرسالة؟', wheelSub: 'دع العجلة تقرر. لديها آراء قوية.', spin: 'أدر العجلة', spinAgain: 'أدرها مجددًا',
+  wheelAs: 'وبما أنك {persona}، ستفكر في الأمر أكثر من اللازم على أي حال.',
+  wheel: [
+    ['رُدّ الآن', 'افعلها قبل أن تخترع سببًا لعدم الرد.'],
+    ['انتظر 3 ساعات', 'للغموض ثمن، وهو ثلاث ساعات بالضبط.'],
+    ['أرسل ميم', 'لا تقل شيئًا. قل كل شيء.'],
+    ['اتركها مقروءة', 'جريء. قوي. وربما قاسٍ.'],
+    ['اتصل بدلًا منها', 'نعم، بصوتك الحقيقي. خذ نفسًا عميقًا.'],
+    ['نم على الفكرة', 'نسخة الغد منك لديها أفكار أفضل وبطارية أكثر.'],
+    ['استشر صديقًا', 'المجموعة ستقرر.'],
+    ['اكتب «طيب»', 'أقصر طريق إلى جدال طويل جدًا.'] ],
+  aria: { welcome: 'مرحبًا', lang: 'اللغة', modes: 'الأوضاع الأربعة التي يمكن أن يختارها العرّاف', like: 'أعجبتني هذه البطاقة', card: 'البطاقة {i} من {n}', younger: 'أصغر بسنة', older: 'أكبر بسنة', age: 'عمرك بالسنوات', hours: 'ساعات الهاتف في اليوم', answers: 'الإجابات', time: 'ما يمكن أن يكونه هذا الوقت', wheel: 'عجلة القرار', sheet: 'بطاقتك للمشاركة', image: 'نتيجتك كصورة' }
+}
+
+};
+
+/* ---------- language ---------- */
+var LANG_KEY = 'scroll-oracle-lang';
+var T = TEXT.en;
+
+function fill(text, v) { return text.replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }); }
+function fmt(n, dp) {
+  var p = (dp == null ? String(n) : n.toFixed(dp)).split('.');
+  if (p[0].length >= T.num[2]) p[0] = p[0].replace(/\B(?=(\d{3})+$)/g, T.num[0]);
+  return p.join(T.num[1]);
+}
+function pct(n, dp) { return fill(T.pct, { n: fmt(n, dp) }); }
+/* the phrase that fits the count: 1 day, 2 days. Arabic has up to five forms. */
+function count(key, n, more) {
+  var rule = n === 1 ? 'one' : 'other', v = more || {};
+  try { rule = new Intl.PluralRules(T.locale).select(n); } catch (e) {}
+  v.n = fmt(n);
+  return fill(T.n[key][rule] || T.n[key].other, v);
+}
+/* every number the text can ask for */
+function vals(s) {
+  return {
+    hours: fmt(s.hours), hoursU: count('hour', s.hours), weekU: count('hour', s.week), hoursYear: fmt(s.hoursYear),
+    daysU: count('day', s.days), daysYear: fmt(s.daysYear), daysYearU: count('day', s.daysYear), yearPct: pct(s.daysYear / 365 * 100, 1),
+    years: fmt(s.years, 1), pct: pct(s.pct), life: fmt(LIFESPAN), yearsAheadU: count('yearsAhead', s.remYears),
+    regainedU: count('day', s.regained), tripsU: count('trips', Math.floor(s.regained / 3))
+  };
+}
+/* the saved choice first, then the browser's languages in order, then English */
+function firstLang() {
+  var saved = '';
+  try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+  var wanted = [saved].concat(navigator.languages || navigator.language || []);
+  for (var i = 0; i < wanted.length; i++) {
+    var l = String(wanted[i]).toLowerCase().split('-')[0];
+    if (TEXT.hasOwnProperty(l)) return l;
+  }
+  return 'en';
+}
+function setLang(l) {
+  T = TEXT[l];
+  document.documentElement.lang = l;
+  document.documentElement.dir = T.dir;
+  labelPage();
+  rebuildCards();
+}
+/* everything that is on the page before the cards: the intro, the heart and the share sheet */
+function labelPage() {
+  var vs = S.vs, intro = $('intro');
+  $('langs').setAttribute('aria-label', T.aria.lang);
+  $('langs').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(TEXT[b.getAttribute('data-lang')] === T)); });
+  intro.setAttribute('aria-label', T.aria.welcome);
+  intro.className = 'card intro v-' + (vs ? vs.tone + ' is-vs' : 'roast');
+  $('vsTag').hidden = $('vsNum').hidden = !vs;
+  if (vs) {
+    var name = T.personas[vs.who][0];
+    $('vsTag').innerHTML = '<span aria-hidden="true">' + PERSONAS[vs.who] + '</span>' + T.vs.tag;
+    $('hero').innerHTML = fill(T.vs.hero, { name: name, of: T.of ? T.of(name) : name });
+    $('vsNum').innerHTML = '<b>' + fmt(vs.s.days) + '</b><span>' + count('daysOfTheirs', vs.s.days, { hoursU: count('hour', vs.s.hours) }) + '</span>';
+  } else {
+    $('hero').innerHTML = T.hero;
+  }
+  $('lede').textContent = (vs ? T.vs : T).lede;
+  $('startBtn').textContent = (vs ? T.vs : T).start;
+  $('modes').setAttribute('aria-label', T.aria.modes);
+  $('modes').innerHTML = VOICES.map(function (v) { return '<li>' + VM[v].emoji + ' ' + T.modes[v][0] + '</li>'; }).join('');
+  $('introFine').textContent = T.fine;
+  heartBtn.setAttribute('aria-label', T.aria.like);
+  sheet.setAttribute('aria-label', T.aria.sheet);
+  shareImg.alt = T.aria.image;
+  $('sheetHelp').textContent = T.share.help;
+  $('sheetClose').textContent = T.share.close;
+  updateVibe();
+}
+
+/* ---------- challenge links ----------
+   #c=age-hours-mode-persona, for example #c=24-5-roast-ghost. Anyone can edit a link, so only known values get through. */
+function readChallenge() {
+  var m = /^#c=(\d{1,2})-(\d{1,2}(?:\.5)?)-([a-z]+)-([a-z]+)\b/.exec(location.hash);
+  if (!m || +m[1] < 8 || +m[1] > 90 || +m[2] < 1 || +m[2] > 16) return null;
+  if (VOICES.indexOf(m[3]) < 0 || !PERSONAS.hasOwnProperty(m[4])) return null;
+  return { s: compute(m[1], m[2]), tone: m[3], who: m[4] };
+}
+
 function $(id) { return document.getElementById(id); }
 
 var feed = $('feed'), hud = $('hud'), segsEl = $('segs'), vibeEl = $('vibe'), heartBtn = $('heartBtn');
@@ -520,7 +1238,7 @@ var S = {
   traits: {}, answers: {}, liked: 0, viewed: 0,
   cards: [], current: null,
   qOrder: shuffle(QUESTIONS.slice()), qUsed: 0,
-  battery: null, charging: false, last: null
+  battery: null, charging: false, last: null, vs: null
 };
 
 try {
@@ -553,10 +1271,10 @@ function updateVibe() {
   var sorted = VOICES.slice().sort(function (a, b) { return S.taste[b] - S.taste[a]; });
   var spread = S.taste[sorted[0]] - S.taste[sorted[3]];
   if (spread < 0.3) {
-    vibeEl.innerHTML = 'The oracle is learning you…';
+    vibeEl.innerHTML = T.learning;
   } else {
-    vibeEl.innerHTML = 'Learning you: ' + sorted.slice(0, 2).map(function (v) {
-      return '<b>' + VM[v].emoji + ' ' + VM[v].name + ' ' + Math.round(S.taste[v] / sum * 100) + '%</b>';
+    vibeEl.innerHTML = T.learningYou + ' ' + sorted.slice(0, 2).map(function (v) {
+      return '<b>' + VM[v].emoji + ' ' + T.modes[v][0] + ' ' + pct(Math.round(S.taste[v] / sum * 100)) + '</b>';
     }).join(' ');
   }
   vibeEl.classList.remove('pulse'); void vibeEl.offsetWidth; vibeEl.classList.add('pulse');
@@ -565,13 +1283,13 @@ function setHudAccent(v) { hud.style.setProperty('--hud-accent', 'var(--' + v + 
 
 /* ---------- cards ---------- */
 function chip(c) {
-  return '<span class="chip"><span aria-hidden="true">' + VM[c.voice].emoji + '</span>' + VM[c.voice].label + '</span>';
+  return '<span class="chip"><span aria-hidden="true">' + VM[c.voice].emoji + '</span>' + T.modes[c.voice][1] + '</span>';
 }
 function shell(c, extra) {
   var sec = document.createElement('section');
   sec.className = 'card v-' + c.voice + ' k-' + c.kind + (extra ? ' ' + extra : '');
   sec.setAttribute('data-i', String(c.i));
-  sec.setAttribute('aria-label', 'Card ' + (c.i + 1) + ' of ' + PLAN.length);
+  sec.setAttribute('aria-label', fill(T.aria.card, { i: c.i + 1, n: PLAN.length }));
   return sec;
 }
 function makeCard(i, prev) {
@@ -593,14 +1311,14 @@ function buildCardEl(c) {
 }
 function ageCard(c) {
   var sec = shell(c);
-  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + AGE_Q[c.voice] + '</h2>' +
-    '<div class="dial"><button class="step" type="button" data-d="-1" aria-label="One year younger">−</button>' +
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + T.age[c.voice] + '</h2>' +
+    '<div class="dial"><button class="step" type="button" data-d="-1" aria-label="' + T.aria.younger + '">−</button>' +
     '<output class="dial-n" id="ageOut" for="ageRange">' + S.age + '</output>' +
-    '<button class="step" type="button" data-d="1" aria-label="One year older">+</button></div>' +
-    '<input class="range" id="ageRange" type="range" min="8" max="90" step="1" value="' + S.age + '" aria-label="Your age in years">' +
-    '<button class="cta" type="button" data-act="ok">That’s me</button></div><span class="mark" aria-hidden="true">🎂</span>';
+    '<button class="step" type="button" data-d="1" aria-label="' + T.aria.older + '">+</button></div>' +
+    '<input class="range" id="ageRange" type="range" min="8" max="90" step="1" value="' + S.age + '" aria-label="' + T.aria.age + '">' +
+    '<button class="cta" type="button" data-act="ok">' + T.ageOk + '</button></div><span class="mark" aria-hidden="true">🎂</span>';
   var range = sec.querySelector('#ageRange'), out = sec.querySelector('#ageOut');
-  function set(v) { v = Math.max(8, Math.min(90, v)); S.age = v; range.value = v; out.textContent = v; }
+  function set(v) { v = Math.max(8, Math.min(90, v)); S.age = v; range.value = v; out.textContent = v; inputsChanged(); }
   range.addEventListener('input', function () { set(+range.value); });
   sec.querySelectorAll('.step').forEach(function (b) { b.addEventListener('click', function () { set(S.age + (+b.getAttribute('data-d'))); }); });
   sec.querySelector('[data-act="ok"]').addEventListener('click', function () { markAnswered(c); });
@@ -608,53 +1326,60 @@ function ageCard(c) {
 }
 function hoursCard(c) {
   var sec = shell(c);
-  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + HOURS_Q[c.voice] + '</h2>' +
-    '<div class="readout"><output class="dial-n" id="hrOut" for="hrRange">' + fmtH(S.hours) + '</output><span class="unit">hours a day</span></div>' +
-    '<p class="tier" id="tier">' + tierFor(S.hours) + '</p>' +
-    '<p class="subline" id="weekLine">' + fmtH(Math.round(S.hours * 7 * 10) / 10) + ' hours a week</p>' +
-    '<input class="range" id="hrRange" type="range" min="1" max="16" step="0.5" value="' + S.hours + '" aria-label="Hours on your phone per day">' +
-    '<button class="cta" type="button" data-act="ok">That’s the truth</button></div><span class="mark" aria-hidden="true">⏳</span>';
-  var range = sec.querySelector('#hrRange'), out = sec.querySelector('#hrOut'), tier = sec.querySelector('#tier'), wk = sec.querySelector('#weekLine');
-  function set(v) {
-    S.hours = v; out.textContent = fmtH(v); tier.textContent = tierFor(v);
-    wk.textContent = fmtH(Math.round(v * 7 * 10) / 10) + ' hours a week';
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + T.hours[c.voice] + '</h2>' +
+    '<div class="readout"><output class="dial-n" id="hrOut" for="hrRange"></output><span class="unit" id="hrUnit"></span></div>' +
+    '<p class="tier" id="tier"></p>' +
+    '<p class="subline" id="weekLine"></p>' +
+    '<input class="range" id="hrRange" type="range" min="1" max="16" step="0.5" value="' + S.hours + '" aria-label="' + T.aria.hours + '">' +
+    '<button class="cta" type="button" data-act="ok">' + T.hoursOk + '</button></div><span class="mark" aria-hidden="true">⏳</span>';
+  var range = sec.querySelector('#hrRange');
+  function show() {
+    sec.querySelector('#hrOut').textContent = fmt(S.hours);
+    sec.querySelector('#hrUnit').textContent = count('hoursADay', S.hours);
+    sec.querySelector('#tier').textContent = T.tiers[tierFor(S.hours)];
+    sec.querySelector('#weekLine').textContent = fill(T.aWeek, vals(compute(S.age, S.hours)));
   }
-  range.addEventListener('input', function () { set(+range.value); });
-  range.addEventListener('change', function () { refreshNext(); });
+  show();
+  range.addEventListener('input', function () { S.hours = +range.value; show(); inputsChanged(); });
   sec.querySelector('[data-act="ok"]').addEventListener('click', function () { markAnswered(c); });
   return sec;
 }
 function questionCard(c) {
-  var q = QMAP[c.qid];
+  var q = QMAP[c.qid], words = T.q[c.qid];
   var sec = shell(c);
-  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + q.v[c.voice] + '</h2>' +
-    '<div class="opts" role="group" aria-label="Answers">' + q.opts.map(function (o, k) {
-      return '<button class="opt" type="button" data-k="' + k + '"><span class="oe" aria-hidden="true">' + o[0] + '</span><span>' + o[1] + '</span></button>';
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + words[c.voice] + '</h2>' +
+    '<div class="opts" role="group" aria-label="' + T.aria.answers + '">' + q.opts.map(function (o, k) {
+      return '<button class="opt" type="button" data-k="' + k + '"><span class="oe" aria-hidden="true">' + o[0] + '</span><span>' + words.opts[k] + '</span></button>';
     }).join('') + '</div></div><span class="mark" aria-hidden="true">' + q.emoji + '</span>';
-  sec.querySelectorAll('.opt').forEach(function (b) {
+  var opts = sec.querySelectorAll('.opt');
+  function lock(k) {
+    opts.forEach(function (x, j) {
+      x.disabled = true;
+      if (j === k) { x.classList.add('picked'); x.setAttribute('aria-pressed', 'true'); }
+    });
+  }
+  if (c.answered) lock(S.answers[q.id]);
+  opts.forEach(function (b) {
     b.addEventListener('click', function () {
       if (c.answered) return;
       var k = +b.getAttribute('data-k');
-      var tr = q.opts[k][2];
+      var tr = q.opts[k][1];
       Object.keys(tr).forEach(function (key) { S.traits[key] = (S.traits[key] || 0) + tr[key]; });
       S.answers[q.id] = k;
-      sec.querySelectorAll('.opt').forEach(function (x, j) {
-        x.disabled = true;
-        if (j === k) { x.classList.add('picked'); x.setAttribute('aria-pressed', 'true'); }
-      });
+      lock(k);
       markAnswered(c);
     });
   });
   return sec;
 }
+function interludeText(c) { return fill(T[c.kind][c.voice], vals(compute(S.age, S.hours))); }
 function interludeCard(c) {
-  var def = INTERLUDES[c.kind];
-  var text = def.v[c.voice](compute(S.age, S.hours));
+  var emoji = INTERLUDES[c.kind];
   var sec = shell(c);
-  sec.innerHTML = '<div class="stage">' + chip(c) + '<div class="big-emoji" aria-hidden="true">' + def.emoji + '</div>' +
-    '<p class="say">' + text + '</p>' +
-    '<button class="cta quiet" type="button" data-act="next">Next ↑</button>' +
-    '<p class="swipe">Swipe up</p></div><span class="mark" aria-hidden="true">' + def.emoji + '</span>';
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<div class="big-emoji" aria-hidden="true">' + emoji + '</div>' +
+    '<p class="say">' + interludeText(c) + '</p>' +
+    '<button class="cta quiet" type="button" data-act="next">' + T.next + '</button>' +
+    '<p class="swipe">' + T.swipe + '</p></div><span class="mark" aria-hidden="true">' + emoji + '</span>';
   sec.querySelector('[data-act="next"]').addEventListener('click', function () { goNext(); });
   return sec;
 }
@@ -662,6 +1387,24 @@ function resultShell(c) {
   var sec = shell(c);
   sec.innerHTML = '<div class="result-in" id="resultIn"></div>';
   return sec;
+}
+
+/* age or hours changed: correct the cards that already show a number based on them */
+function inputsChanged() {
+  S.cards.forEach(function (c) {
+    if (c.kind === 'week' || c.kind === 'year') c.el.querySelector('.say').textContent = interludeText(c);
+    if (c.kind === 'result') c.rendered = false;
+  });
+}
+/* same cards and answers, new words */
+function rebuildCards() {
+  S.cards.forEach(function (c) {
+    var el = buildCardEl(c);
+    feed.replaceChild(el, c.el);
+    c.el = el;
+    c.rendered = false;
+  });
+  if (S.current && S.current.kind === 'result') renderResult(S.current);
 }
 
 function ensureNext() {
@@ -697,7 +1440,7 @@ function goPrev() {
 }
 
 function markAnswered(c) {
-  if (c.answered) return;
+  if (c.answered) { goNext(); return; }
   c.answered = true;
   var secs = (performance.now() - (c.t0 || performance.now())) / 1000;
   S.taste[c.voice] += secs < 6 ? 0.7 : 0.35;
@@ -738,6 +1481,7 @@ function detect() {
   if (!S.started) return;
   var rect = feed.getBoundingClientRect();
   var mid = rect.top + feed.clientHeight * 0.5;
+  if (S.cards[0].el.getBoundingClientRect().top > mid) { S.current = null; hud.hidden = true; return; }
   for (var i = 0; i < S.cards.length; i++) {
     var c = S.cards[i];
     if (!c) continue;
@@ -791,16 +1535,27 @@ feed.addEventListener('click', function (e) {
 
 document.addEventListener('keydown', function (e) {
   if (!S.started) return;
+  if (!sheet.hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
+    if (e.key === 'Tab') {
+      /* keep focus in the modal, including when focus somehow got behind it */
+      var f = sheet.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1], active = document.activeElement;
+      if (e.shiftKey && (active === first || !sheet.contains(active))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (active === last || !sheet.contains(active))) { e.preventDefault(); first.focus(); }
+    }
+    return;
+  }
   if (e.target.closest && e.target.closest('input, textarea')) return;
-  if (!sheet.hidden) { if (e.key === 'Escape') closeSheet(); return; }
   if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goNext(); }
   else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goPrev(); }
 });
 
 /* ---------- start / restart ---------- */
 function start() {
+  if (S.started) { scrollToCard(S.cards[0]); return; }
   S.started = true;
-  hud.hidden = false;
   buildSegs();
   S.current = null;
   var c = makeCard(0);
@@ -816,8 +1571,9 @@ function playAgain() {
   feed.classList.remove('on-result');
   heartBtn.classList.remove('on'); heartBtn.setAttribute('aria-pressed', 'false');
   feed.scrollTo({ top: 0 });
+  S.started = false;
   start();
-  toast('The oracle remembers what you like.');
+  toast(T.share.remember);
 }
 $('startBtn').addEventListener('click', start);
 
@@ -833,71 +1589,128 @@ function countUp(node, to, ms) {
   }
   requestAnimationFrame(frame);
 }
-function noticed(s) {
-  var out = [], d = new Date(), h = d.getHours(), time;
-  try { time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { time = h + ':' + ('0' + d.getMinutes()).slice(-2); }
-  if (h < 5) out.push(['🌙', 'It’s ' + time + ' and you’re up scrolling. The oracle respects the night shift.']);
-  else if (h < 9) out.push(['🌅', time + '. You started your day with an oracle instead of coffee. Bold.']);
-  else if (h < 18) out.push(['☀️', time + ', broad daylight. Somewhere, a sunset is waiting for you to look up.']);
-  else out.push(['🌆', time + '. The classic evening scroll, a timeless art.']);
-  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) out.push(['👍', 'You’re on a touchscreen. Your thumb has been briefed.']);
-  else out.push(['💻', 'You’re on a computer, which means your phone is probably within arm’s reach right now.']);
-  if (S.battery != null) out.push(['🔋', 'Your battery is at ' + S.battery + '%' + (S.charging ? ' and charging' : '') + '. ' + ((S.battery < 20 && !S.charging) ? 'And you still opened this. Respect.' : 'Noted.')]);
-  out.push(['⏱️', fmtH(s.hours) + ' hours a day puts you in “' + tierFor(s.hours) + '” territory.']);
-  out.push([S.liked ? '❤️' : '🧊', S.liked ? 'You liked ' + S.liked + ' card' + (S.liked === 1 ? '' : 's') + ', which is how the oracle found your mode.' : 'You never liked a single card. A tough crowd.']);
+function noticed(s, v) {
+  var out = [], d = new Date(), h = d.getHours(), when = h < 5 ? 'night' : h < 9 ? 'morning' : h < 18 ? 'day' : 'evening', time;
+  try {
+    /* the page's language, but the 12 or 24-hour clock this device uses */
+    var clock = new Intl.DateTimeFormat([], { hour: 'numeric' }).resolvedOptions().hourCycle;
+    time = d.toLocaleTimeString(T.locale, { hour: 'numeric', minute: '2-digit', hourCycle: clock });
+  } catch (e) { time = h + ':' + ('0' + d.getMinutes()).slice(-2); }
+  out.push([{ night: '🌙', morning: '🌅', day: '☀️', evening: '🌆' }[when], fill(T.noticed[when], { time: time })]);
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) out.push(['👍', T.noticed.touch]);
+  else out.push(['💻', T.noticed.computer]);
+  if (S.battery != null) out.push(['🔋', fill(T.noticed[S.charging ? 'charging' : S.battery < 20 ? 'low' : 'battery'], { pct: pct(S.battery) })]);
+  out.push(['⏱️', fill(T.noticed.tier, { hoursU: v.hoursU, tier: T.tiers[tierFor(s.hours)] })]);
+  out.push(S.liked ? ['❤️', count('liked', S.liked)] : ['🧊', T.noticed.unliked]);
   return out;
+}
+/* head-to-head: fewer days wins. Age changes the number too, so say so when it decides the result. */
+function versus(me, them) {
+  var gap = them.s.days - me.s.days, hours = me.s.hours - them.s.hours;
+  var why = !gap ? '' : !hours ? 'same' : gap > 0 && hours > 0 ? 'more' : gap < 0 && hours < 0 ? 'less' : '';
+  function side(p, label, won) {
+    return '<div class="vs-side v-' + p.tone + (won ? ' won' : '') + '"><span class="vs-who">' + label + (won ? ' <span aria-hidden="true">🏆</span>' : '') + '</span>' +
+      '<b>' + fmt(p.s.days) + '</b><span class="vs-u">' + count('dayWord', p.s.days) + '</span>' +
+      '<span class="vs-u">' + fill(T.vs.perDay, { hoursU: count('hour', p.s.hours) }) + '</span>' +
+      '<span class="vs-p">' + PERSONAS[p.who] + ' ' + T.personas[p.who][0] + '</span>' +
+      '<span class="vs-u">' + VM[p.tone].emoji + ' ' + T.modes[p.tone][1] + '</span></div>';
+  }
+  return '<section class="sec" id="versus"><h3>' + T.vs.title + '</h3>' +
+    '<div class="vs-grid">' + side(me, T.vs.you, gap > 0) + side(them, T.vs.them, gap < 0) + '</div>' +
+    '<p class="vs-line">' + fill(T.vs[me.tone][gap > 0 ? 'win' : gap < 0 ? 'lose' : 'tie'], { diffU: count('day', Math.abs(gap)) }) + '</p>' +
+    (why ? '<p class="vs-age">' + T.vs.age[why] + '</p>' : '') + '</section>';
 }
 function renderResult(c) {
   if (c.rendered) return;
   c.rendered = true;
-  var s = compute(S.age, S.hours);
+  var s = compute(S.age, S.hours), v = vals(s);
   var tone = topVoice(S.taste);
-  var persona = PERSONAS[pickPersonaKey(S.traits, S.hours)];
-  S.last = { s: s, tone: tone, persona: persona };
+  var who = pickPersonaKey(S.traits, S.hours);
+  var L = S.last = { s: s, tone: tone, who: who, file: null };
   c.voice = tone;
   c.el.className = 'card k-result v-' + tone;
   setHudAccent(tone);
   var sum = VOICES.reduce(function (a, v) { return a + S.taste[v]; }, 0);
   var bars = VOICES.map(function (v) {
     var p = Math.round(S.taste[v] / sum * 100);
-    return '<div class="bar" style="--accent:var(--' + v + ')"><span>' + VM[v].emoji + ' ' + VM[v].name + '</span><span class="bar-t"><i style="width:' + p + '%"></i></span><span class="bar-v">' + p + '%</span></div>';
+    return '<div class="bar" style="--accent:var(--' + v + ')"><span>' + VM[v].emoji + ' ' + T.modes[v][0] + '</span><span class="bar-t"><i style="width:' + p + '%"></i></span><span class="bar-v">' + pct(p) + '</span></div>';
   }).join('');
-  var notes = noticed(s).map(function (n) { return '<li><span class="ne" aria-hidden="true">' + n[0] + '</span><span>' + n[1] + '</span></li>'; }).join('');
+  var notes = noticed(s, v).map(function (n) { return '<li><span class="ne" aria-hidden="true">' + n[0] + '</span><span>' + n[1] + '</span></li>'; }).join('');
   var root = c.el.querySelector('#resultIn');
   root.innerHTML =
-    '<span class="chip"><span aria-hidden="true">' + VM[tone].emoji + '</span>' + VM[tone].label + ' unlocked</span>' +
-    '<p class="r-intro">' + TONE_INTRO[tone](S.viewed) + '</p>' +
-    '<div class="r-hero"><div class="r-k">Days of your remaining life on your phone</div>' +
+    '<span class="chip"><span aria-hidden="true">' + VM[tone].emoji + '</span>' + fill(T.unlocked, { mode: T.modes[tone][1] }) + '</span>' +
+    '<p class="r-intro">' + fill(T.opening[tone], { n: fmt(S.viewed) }) + '</p>' +
+    '<div class="r-hero"><div class="r-k">' + T.numTitle + '</div>' +
     '<div class="r-num" id="rNum">' + fmt(s.days) + '</div>' +
-    '<div class="r-sub">That’s about ' + s.years.toFixed(1) + ' years, and ' + s.pct + '% of your waking hours.</div></div>' +
-    '<article class="persona"><div class="p-e" aria-hidden="true">' + persona.emoji + '</div><div><h3>' + persona.name + '</h3><p>' + persona.desc + '</p></div></article>' +
-    '<p class="verdict">' + TONE_VERDICT[tone](s) + '</p>' +
-    '<section class="twist"><h3>Plot twist</h3><p>Cut just one hour a day and you win back ' + fmt(s.regained) + ' days. That’s ' + fmt(Math.floor(s.regained / 3)) + ' three-day road trips.</p></section>' +
-    '<section class="eq" aria-label="What that time could be">' +
-    '<div><b>🎬 ' + fmt(s.movies) + '</b><span>movies, two hours each</span></div>' +
-    '<div><b>📚 ' + fmt(s.books) + '</b><span>books, six hours each</span></div>' +
-    '<div><b>🌍 ' + fmt(s.laps) + '</b><span>walks around Earth, no sleep</span></div></section>' +
-    '<section class="sec"><h3>What the oracle noticed</h3><ul class="noticed">' + notes + '</ul></section>' +
-    '<section class="sec"><h3>Your algorithm profile</h3><div class="bars">' + bars + '</div></section>' +
-    '<div class="actions"><button class="cta" id="copyBtn" type="button">Copy my result</button>' +
-    '<button class="cta quiet" id="cardBtn" type="button">Make a share card</button>' +
-    '<button class="cta quiet" id="againBtn" type="button">Play again</button></div>' +
-    '<section class="wheel-sec"><h3>Bonus: should you text them back?</h3>' +
-    '<p class="subline">Let the wheel decide. It has strong opinions.</p>' +
-    '<div class="wheel-wrap"><i class="wheel-pin" aria-hidden="true"></i><canvas id="wheel" width="600" height="600" aria-label="Decision wheel"></canvas></div>' +
-    '<div class="wheel-ctl"><button class="cta" id="spinBtn" type="button">Spin the wheel</button></div>' +
+    '<div class="r-sub">' + fill(T.numSub, v) + '</div></div>' +
+    (S.vs ? versus(L, S.vs) : '') +
+    '<article class="persona"><div class="p-e" aria-hidden="true">' + PERSONAS[who] + '</div><div><h3>' + T.personas[who][0] + '</h3><p>' + T.personas[who][1] + '</p></div></article>' +
+    '<p class="verdict">' + fill(T.verdict[tone], v) + '</p>' +
+    '<section class="twist"><h3>' + T.twistTitle + '</h3><p>' + fill(T.twist, v) + '</p></section>' +
+    '<section class="eq" aria-label="' + T.aria.time + '">' +
+    '<div><b>🎬 ' + fmt(s.movies) + '</b><span>' + T.movies + '</span></div>' +
+    '<div><b>📚 ' + fmt(s.books) + '</b><span>' + T.books + '</span></div>' +
+    '<div><b>🌍 ' + fmt(s.laps) + '</b><span>' + T.laps + '</span></div></section>' +
+    '<section class="sec"><h3>' + T.noticedTitle + '</h3><ul class="noticed">' + notes + '</ul></section>' +
+    '<section class="sec"><h3>' + T.barsTitle + '</h3><div class="bars">' + bars + '</div></section>' +
+    '<div class="actions"><button class="cta" id="challengeBtn" type="button">' + (navigator.share ? T.share.challenge : T.share.copy) + '</button>' +
+    '<button class="cta quiet" id="imageBtn" type="button">' + (canShareImage ? T.share.image : T.share.card) + '</button>' +
+    '<button class="cta quiet" id="againBtn" type="button">' + T.share.again + '</button></div>' +
+    '<p class="fine">' + T.share.hint + '</p>' +
+    '<section class="wheel-sec"><h3>' + T.wheelTitle + '</h3>' +
+    '<p class="subline">' + T.wheelSub + '</p>' +
+    '<div class="wheel-wrap"><i class="wheel-pin" aria-hidden="true"></i><canvas id="wheel" width="600" height="600" aria-label="' + T.aria.wheel + '"></canvas></div>' +
+    '<div class="wheel-ctl"><button class="cta" id="spinBtn" type="button">' + T.spin + '</button></div>' +
     '<div class="wheel-out" id="wheelOut" aria-live="polite"></div></section>' +
-    '<p class="fine">A fun estimate that assumes an 82-year lifespan and your own screen-time guess. It is not medical or scientific advice. Everything stays on your device.</p>';
+    '<p class="fine">' + fill(T.fineResult, v) + '</p>';
 
   countUp(root.querySelector('#rNum'), s.days, 1900);
-  $('copyBtn').addEventListener('click', function () { copyText(shareText()); });
-  $('cardBtn').addEventListener('click', openShareCard);
+  $('challengeBtn').addEventListener('click', sendChallenge);
+  $('imageBtn').addEventListener('click', sendImage);
   $('againBtn').addEventListener('click', playAgain);
   initWheel();
+  /* browsers only open the share menu right after a tap, so have the picture ready before it, once the counter has stopped */
+  if (canShareImage) setTimeout(function () { if (S.last === L) makeShareFile(L, function () {}); }, 2200);
 }
-function shareText() {
+
+/* ---------- sharing ---------- */
+var SITE = document.querySelector('link[rel="canonical"]').href;
+/* iPhones and iPads can drop the picture when text comes with it, so there it goes alone */
+var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var canShareImage = false;
+try { canShareImage = navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }); } catch (e) {}
+
+function challenge() {
   var L = S.last;
-  return 'My phone will take about ' + fmt(L.s.days) + ' days of my life 📱 I’m ' + L.persona.name + ' ' + L.persona.emoji + '. What’s your number? ' + location.href;
+  return {
+    text: fill(T.share.text, { daysU: count('day', L.s.days), persona: T.personas[L.who][0], emoji: PERSONAS[L.who] }),
+    url: SITE + '#c=' + [L.s.age, L.s.hours, L.tone, L.who].join('-')
+  };
+}
+function sendChallenge() {
+  var d = challenge();
+  function copy() { copyText(d.text + ' ' + d.url); }
+  if (!navigator.share) { copy(); return; }
+  navigator.share(d).catch(function (e) { if (e.name !== 'AbortError') copy(); });
+}
+function makeShareFile(L, done) {
+  if (L.file) { done(); return; }
+  try {
+    drawShare(L).toBlob(function (b) {
+      if (b) L.file = new File([b], 'scroll-oracle.png', { type: 'image/png' });
+      done();
+    }, 'image/png');
+  } catch (e) { done(); }
+}
+function sendImage() {
+  var L = S.last;
+  if (!canShareImage) { openShareCard(); return; }
+  makeShareFile(L, function () {
+    if (!L.file) { openShareCard(); return; }
+    var d = IOS ? {} : challenge();
+    d.files = [L.file];
+    navigator.share(d).catch(function (e) { if (e.name !== 'AbortError') openShareCard(); });
+  });
 }
 function copyText(text) {
   function fallback() {
@@ -908,11 +1721,11 @@ function copyText(text) {
       document.body.appendChild(ta); ta.select();
       var ok = document.execCommand('copy');
       document.body.removeChild(ta);
-      toast(ok ? 'Copied. Paste it anywhere.' : 'Copy is blocked here. Use the share card instead.');
-    } catch (e) { toast('Copy is blocked here. Use the share card instead.'); }
+      toast(ok ? T.share.copied : T.share.blocked);
+    } catch (e) { toast(T.share.blocked); }
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, fallback);
+    navigator.clipboard.writeText(text).then(function () { toast(T.share.copied); }, fallback);
   } else { fallback(); }
 }
 
@@ -931,8 +1744,8 @@ function wrapLines(g, text, maxW) {
   if (line) lines.push(line);
   return lines;
 }
-function drawShare() {
-  var L = S.last, W = 1080, H = 1920;
+function drawShare(L) {
+  var W = 1080, H = 1920, v = vals(L.s);
   var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   var g = cv.getContext('2d');
   var accent = VM[L.tone].hex;
@@ -942,42 +1755,51 @@ function drawShare() {
   var glow = g.createRadialGradient(W * 0.9, H * 0.1, 0, W * 0.9, H * 0.1, W * 1.0);
   glow.addColorStop(0, hexA(accent, 0.5)); glow.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = glow; g.fillRect(0, 0, W, H);
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.direction = T.dir;
   g.fillStyle = '#c9bade'; g.font = '800 38px ' + FONT;
   try { g.letterSpacing = '10px'; } catch (e) {}
   g.fillText('SCROLL ORACLE', W / 2, 150);
   try { g.letterSpacing = '0px'; } catch (e) {}
   g.font = '260px ' + FONT; g.fillStyle = '#fff3e8';
-  g.fillText(L.persona.emoji, W / 2, 520);
+  g.fillText(PERSONAS[L.who], W / 2, 520);
   g.font = '900 76px ' + FONT;
   var y = 680;
-  wrapLines(g, L.persona.name, 880).forEach(function (ln) { g.fillText(ln, W / 2, y); y += 88; });
+  wrapLines(g, T.personas[L.who][0], 880).forEach(function (ln) { g.fillText(ln, W / 2, y); y += 88; });
   g.font = '700 46px ' + FONT; g.fillStyle = '#c9bade';
-  g.fillText('My phone will take', W / 2, 950);
+  g.fillText(T.share.will, W / 2, 950);
   var num = fmt(L.s.days), size = 280;
   g.fillStyle = accent;
   do { g.font = '900 ' + size + 'px ' + FONT; size -= 10; } while (g.measureText(num).width > 900 && size > 80);
   g.fillText(num, W / 2, 1180);
   g.font = '800 58px ' + FONT; g.fillStyle = '#fff3e8';
-  g.fillText('days of my life', W / 2, 1270);
+  g.fillText(count('daysOfMine', L.s.days), W / 2, 1300);
+  g.font = '700 42px ' + FONT;
+  var twist = wrapLines(g, fill(T.share.twist, v), 820), box = 78 + twist.length * 56, by = 1500 - box / 2;
   g.fillStyle = 'rgba(255,255,255,0.1)';
-  g.beginPath(); g.roundRect ? g.roundRect(90, 1390, 900, 190, 36) : g.rect(90, 1390, 900, 190); g.fill();
-  g.fillStyle = '#fff3e8'; g.font = '700 42px ' + FONT;
-  var ty = 1455;
-  wrapLines(g, 'Plot twist: one hour less a day wins back ' + fmt(L.s.regained) + ' days.', 820).forEach(function (ln) { g.fillText(ln, W / 2, ty); ty += 56; });
-  g.fillStyle = '#c9bade'; g.font = '700 40px ' + FONT;
-  g.fillText('What’s your number?', W / 2, 1790);
-  return cv.toDataURL('image/png');
+  g.beginPath(); g.roundRect ? g.roundRect(90, by, 900, box, 36) : g.rect(90, by, 900, box); g.fill();
+  g.fillStyle = '#fff3e8';
+  twist.forEach(function (ln, i) { g.fillText(ln, W / 2, by + 81 + i * 56); });
+  g.font = '800 48px ' + FONT;
+  g.fillText(T.share.ask, W / 2, 1730);
+  g.fillStyle = '#c9bade'; g.font = '700 34px ' + FONT;
+  g.fillText(SITE.replace(/^https?:\/\/|\/$/g, ''), W / 2, 1800);
+  return cv;
 }
+var sheetReturnFocus = null;
 function openShareCard() {
-  if (!S.last) return;
   try {
-    shareImg.src = drawShare();
+    if (sheet.hidden) sheetReturnFocus = document.activeElement;
+    shareImg.src = drawShare(S.last).toDataURL('image/png');
     sheet.hidden = false;
     $('sheetClose').focus();
-  } catch (e) { toast('Could not draw the card here. Try the copy button.'); }
+  } catch (e) { toast(T.share.failed); }
 }
-function closeSheet() { sheet.hidden = true; }
+function closeSheet() {
+  sheet.hidden = true;
+  if (sheetReturnFocus && document.contains(sheetReturnFocus)) sheetReturnFocus.focus();
+  else if ($('imageBtn')) $('imageBtn').focus();
+  sheetReturnFocus = null;
+}
 $('sheetClose').addEventListener('click', closeSheet);
 sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
 
@@ -995,9 +1817,11 @@ function drawWheel(rot) {
     g.save(); g.translate(cx, cy); g.rotate(a0 + seg / 2);
     g.fillStyle = '#1a0d00'; g.textBaseline = 'middle';
     g.textAlign = 'center'; g.font = '40px system-ui, sans-serif';
-    g.fillText(WHEEL[i].e, R - 38, 2);
-    g.textAlign = 'right'; g.font = '800 27px ' + FONT;
-    g.fillText(WHEEL[i].t, R - 78, 2);
+    g.fillText(WHEEL[i], R - 38, 2);
+    var size = 27;
+    do { g.font = '800 ' + size + 'px ' + FONT; size--; } while (g.measureText(T.wheel[i][0]).width > 176 && size > 14);
+    g.textAlign = 'right'; g.direction = T.dir;
+    g.fillText(T.wheel[i][0], R - 78, 2);
     g.restore();
   }
   g.beginPath(); g.arc(cx, cy, 34, 0, Math.PI * 2); g.fillStyle = '#110920'; g.fill();
@@ -1021,14 +1845,24 @@ function spin() {
     wheelRot = start + delta * e;
     drawWheel(wheelRot);
     if (p < 1) { requestAnimationFrame(frame); return; }
-    spinning = false; btn.disabled = false; btn.textContent = 'Spin again';
-    var w = WHEEL[t], who = S.last ? S.last.persona.name : 'you';
-    out.innerHTML = '<b>' + w.e + ' ' + w.t + '</b><span>' + w.l + ' As ' + who + ', you will probably overthink it anyway.</span>';
+    spinning = false; btn.disabled = false; btn.textContent = T.spinAgain;
+    out.innerHTML = '<b>' + WHEEL[t] + ' ' + T.wheel[t][0] + '</b><span>' + T.wheel[t][1] + ' ' + fill(T.wheelAs, { persona: T.personas[S.last.who][0] }) + '</span>';
   }
   requestAnimationFrame(frame);
 }
 
-updateVibe();
+/* ---------- boot ---------- */
+$('langs').addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b) return;
+  var l = b.getAttribute('data-lang');
+  try { localStorage.setItem(LANG_KEY, l); } catch (err) {}
+  setLang(l);
+});
+/* a challenge link opened in a tab that already has the page */
+window.addEventListener('hashchange', function () { S.vs = readChallenge(); labelPage(); rebuildCards(); });
+S.vs = readChallenge();
+setLang(firstLang());
 })();
 </script>
 
