@@ -294,6 +294,38 @@ button { font-family: inherit; }
 .wheel-ctl .cta { align-self: center; }
 .cta:disabled { opacity: 0.55; cursor: default; }
 
+
+/* Phase 2: local vector icons, light, motion and the weeks poster. */
+#ambient, #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#ambient { z-index: 0; opacity: 0.72; }
+#confetti { z-index: 50; }
+.bg .blob { opacity: 0.42; }
+.icon { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.22em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon.fill { fill: currentColor; stroke: none; }
+.chip .icon, .modes .icon, .vibe .icon, .vs-p .icon, .vs-u .icon, .bar .icon, .wheel-out .icon { width: 1.15em; height: 1.15em; }
+.big-emoji, .mark { color: var(--accent); }
+.big-emoji .icon, .mark .icon { width: 1em; height: 1em; }
+.mark .icon { stroke-width: 1.1; }
+.sound-btn { position: fixed; z-index: 25; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.sound-btn .icon { width: 22px; height: 22px; }
+.sound-btn[aria-pressed="true"] { color: var(--muted); }
+.k-hours .stage { gap: 14px; }
+.weeks-poster { padding: 10px 12px; border: 1px solid var(--line); border-radius: 20px; background: rgba(17, 9, 32, 0.42); }
+.weeks-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: var(--muted); font-size: 0.82rem; }
+.weeks-head b { color: var(--accent); font: 800 0.95rem/1.2 var(--font-display); }
+.weeks-poster canvas { display: block; width: 100%; height: auto; aspect-ratio: 2.5; }
+.weeks-poster p { margin: 7px 0 0; color: var(--muted); font-size: 0.75rem; line-height: 1.35; }
+.result-in { perspective: 1000px; }
+.r-hero { transform-style: preserve-3d; transition: transform 0.18s ease-out; will-change: transform; }
+.card.fling-up .stage { animation: flingOut 0.36s ease-in both; }
+.card.fling-in .stage { animation: flingIn 0.42s ease-out both; }
+@keyframes flingOut { to { transform: translateY(-90px) rotate(-4deg); opacity: 0; } }
+@keyframes flingIn { from { transform: translateY(80px) rotate(3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.odo-digit { position: relative; display: inline-block; width: 0.58em; height: 1em; overflow: hidden; vertical-align: baseline; }
+.odo-digit::before { content: attr(data-digit); position: absolute; inset: 0; animation: odoRoll 0.32s ease-out both; }
+.odo-sep { display: inline-block; }
+@keyframes odoRoll { from { transform: translateY(-0.75em); opacity: 0.25; } to { transform: translateY(0); opacity: 1; } }
+
 /* right to left. Arabic letters join up, so they must not be spaced out, and they need taller lines. */
 [dir="rtl"] { --glow-x: 5%; }
 :lang(ar) .hero, :lang(ar) .q, :lang(ar) .chip, :lang(ar) .swipe, :lang(ar) .r-k, :lang(ar) .twist h3, :lang(ar) .sec h3 { letter-spacing: 0; }
@@ -343,6 +375,7 @@ button { font-family: inherit; }
 </head>
 <body>
 
+<canvas id="ambient" aria-hidden="true"></canvas>
 <div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
 
 <header class="hud" id="hud" hidden>
@@ -354,6 +387,8 @@ button { font-family: inherit; }
     </button>
   </div>
 </header>
+
+<button class="sound-btn" id="soundBtn" type="button" aria-label="Mute sound" aria-pressed="false"></button>
 
 <main class="feed" id="feed" tabindex="-1">
   <section class="card intro v-roast" id="intro" aria-label="Welcome">
@@ -381,11 +416,12 @@ button { font-family: inherit; }
       <button class="cta" id="startBtn" type="button">Start scrolling ↑</button>
       <p class="fine" id="introFine">Everything runs on your device. Nothing you tap is sent anywhere, and only your language choice is saved.</p>
     </div>
-    <span class="mark" aria-hidden="true">📱</span>
+    <span class="mark" aria-hidden="true"></span>
   </section>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Your share card" hidden>
   <div class="sheet-in">
@@ -458,6 +494,79 @@ function shuffle(arr, rnd) {
 }
 //#logic-end
 
+
+/* Inline SVG icons keep the page self-contained and avoid a font/emoji dependency. */
+var ICON_PATHS = {
+  phone: ['M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z', 'M10 5h4', 'M11 19h2'],
+  flame: ['M12 2c1 5-4 5-4 10a4 4 0 0 0 8 0c0-2-1-3-2-4 0 3-2 3-2 5a2 2 0 0 1-4 0c0-5 4-6 4-11Z'],
+  heart: ['M12 21C8 17 3 13 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 5-5 9-9 13Z'],
+  chart: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'],
+  spiral: ['M12 12a3 3 0 1 1 3 3 6 6 0 1 1-6-6 9 9 0 1 1 9 9'],
+  hourglass: ['M6 2h12', 'M6 22h12', 'M7 2c0 5 5 5 5 10s-5 5-5 10', 'M17 2c0 5-5 5-5 10s5 5 5 10'],
+  briefcase: ['M3 7h18v13H3z', 'M8 7V4h8v3', 'M3 12h18'],
+  calendar: ['M4 5h16v16H4z', 'M8 2v6', 'M16 2v6', 'M4 10h16'],
+  crystal: ['M12 2l7 7-7 13L5 9Z', 'M5 9h14', 'M12 2v20'],
+  alarm: ['M12 8v5l3 2', 'M5 4 2 7', 'M19 4l3 3', 'M4 14a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z'],
+  battery: ['M3 7h16v10H3z', 'M21 10v4', 'M6 10v4', 'M10 10v4', 'M14 10v4'],
+  bell: ['M18 9a6 6 0 0 0-12 0c0 7-3 7-3 8h18c0-1-3-1-3-8', 'M10 21h4'],
+  message: ['M3 4h18v13H8l-5 4Z', 'M7 9h10', 'M7 13h6'],
+  walk: ['M13 4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', 'M10 21l2-6-3-3 2-5 4 3 3 1', 'M12 15l4 6', 'M9 12l-4 3'],
+  moon: ['M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z'],
+  sun: ['M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z', 'M12 2v2', 'M12 20v2', 'M2 12h2', 'M20 12h2', 'M5 5l2 2', 'M17 17l2 2', 'M19 5l-2 2', 'M7 17l-2 2'],
+  sunrise: ['M3 18h18', 'M6 18a6 6 0 0 1 12 0', 'M12 2v5', 'M4 8l2 2', 'M20 8l-2 2', 'M2 22h20'],
+  ghost: ['M5 21V10a7 7 0 0 1 14 0v11l-3-2-2 2-2-2-2 2-2-2Z', 'M9 10h.01', 'M15 10h.01'],
+  dragon: ['M4 18c4-1 4-6 8-6 3 0 4 2 7 1l2-5-4 2-2-4-2 5-5 2-4 7Z', 'M15 12h.01'],
+  pen: ['M4 20l4-1 11-11-3-3L5 16Z', 'M14 6l3 3', 'M4 20l1-4'],
+  meditate: ['M12 4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', 'M5 21c1-5 4-7 7-7s6 2 7 7', 'M3 15l5-3', 'M21 15l-5-3'],
+  bolt: ['M13 2 4 14h7l-1 8 10-13h-7Z'],
+  users: ['M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', 'M2 21v-3a5 5 0 0 1 10 0v3', 'M16 5a3 3 0 0 1 0 6', 'M17 14a5 5 0 0 1 5 5v2'],
+  sparkle: ['M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3Z', 'M20 2v4', 'M18 4h4'],
+  book: ['M4 3h6a3 3 0 0 1 3 3v15a3 3 0 0 0-3-3H4Z', 'M20 3h-4a3 3 0 0 0-3 3v15a3 3 0 0 1 3-3h4Z'],
+  movie: ['M3 5h18v15H3z', 'M3 9h18', 'M7 5v4', 'M12 5v4', 'M17 5v4'],
+  globe: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z', 'M2 12h20', 'M12 2c4 5 4 15 0 20', 'M12 2c-4 5-4 15 0 20'],
+  computer: ['M3 4h18v13H3z', 'M8 21h8', 'M12 17v4'],
+  timer: ['M12 8v5l3 2', 'M9 2h6', 'M12 2v3', 'M4 14a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z'],
+  trophy: ['M8 3h8v5a4 4 0 0 1-8 0Z', 'M8 5H3v2a5 5 0 0 0 5 5', 'M16 5h5v2a5 5 0 0 1-5 5', 'M12 12v5', 'M8 21h8', 'M9 17h6v4H9z'],
+  like: ['M7 10v11H3V10Z', 'M7 10l4-8a2 2 0 0 1 3 2l-1 5h5a2 2 0 0 1 2 2l-2 8H7'],
+  ice: ['M12 2v20', 'M4 6l16 12', 'M4 18 20 6', 'M8 4l4 3 4-3', 'M8 20l4-3 4 3'],
+  speaker: ['M4 9h4l5-4v14l-5-4H4Z', 'M16 8a5 5 0 0 1 0 8', 'M19 5a9 9 0 0 1 0 14'],
+  mute: ['M4 9h4l5-4v14l-5-4H4Z', 'M17 9l5 6', 'M22 9l-5 6'],
+  daily: ['M12 3a9 9 0 1 0 9 9', 'M12 7v5l3 2', 'M17 3h4v4', 'M21 3l-5 5'],
+  toilet: ['M5 3h14v7H5z', 'M7 10v11', 'M17 10v11', 'M5 21h14'],
+  sleep: ['M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z', 'M14 3h5l-5 5h5'],
+  plug: ['M8 2v6', 'M16 2v6', 'M5 8h14v4a7 7 0 0 1-14 0Z', 'M12 19v3'],
+  frog: ['M5 10a7 7 0 0 1 14 0v7a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5Z', 'M8 7V3', 'M16 7V3', 'M9 13h.01', 'M15 13h.01'],
+  eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'],
+  skull: ['M5 11a7 7 0 0 1 14 0v5l-3 2v3H8v-3l-3-2Z', 'M9 11h.01', 'M15 11h.01', 'M10 19v2', 'M14 19v2'],
+  cake: ['M4 21h16', 'M5 21v-8h14v8', 'M5 13c2-3 4 3 7 0s5 3 7 0', 'M12 5v3', 'M12 2v1'],
+  dot: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],
+  barrier: ['M4 21 8 3', 'M16 21 20 3', 'M3 9h18', 'M3 15h18'],
+  shrug: ['M8 13a4 4 0 0 1 8 0', 'M5 4v5', 'M19 4v5', 'M8 21h8'],
+  one: ['M9 5l3-3v18', 'M7 21h10'],
+  five: ['M18 3H7l-2 8h7a4 4 0 0 1 0 8H5'],
+  ten: ['M5 5l2-2v18', 'M3 21h7', 'M16 5l2-2v18', 'M14 21h7']
+};
+var EMOJI_ICONS = {
+  '🔥':'flame','💖':'heart','📊':'chart','🌀':'spiral','🎂':'cake','⏳':'hourglass','💼':'briefcase','📆':'calendar','🔮':'crystal',
+  '⏰':'alarm','🔋':'battery','🔔':'bell','💬':'message','🚶':'walk','🌙':'moon','📱':'phone','🚽':'toilet','😴':'sleep','🧘':'meditate',
+  '🪫':'battery','🟡':'dot','🟢':'dot','🔌':'plug','✨':'sparkle','📚':'book','🐉':'dragon','🔕':'mute','⚡':'bolt','✍️':'pen','👻':'ghost',
+  '📞':'phone','🌤️':'sun','🗓️':'calendar','🤷':'shrug','🚧':'barrier','1️⃣':'one','5️⃣':'five','🔟':'ten','🌅':'sunrise','🐸':'frog','👀':'eye',
+  '☎️':'phone','🧑‍🤝‍🧑':'users','💀':'skull','🎬':'movie','🌍':'globe','❤️':'heart','🧊':'ice','🏆':'trophy','👍':'like','💻':'computer','⏱️':'timer',
+  '🔊':'speaker','🔇':'mute','🌆':'sun','☀️':'sun','🌙':'moon'
+};
+function icon(name, extra) {
+  var paths = ICON_PATHS[name] || ICON_PATHS.phone;
+  return '<svg class="icon ' + (extra || '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + paths.map(function (d) { return '<path d="' + d + '"/>'; }).join('') + '</svg>';
+}
+function iconFor(value) { return icon(EMOJI_ICONS[value] || value || 'phone'); }
+function drawIcon(g, value, x, y, size, color) {
+  var name = EMOJI_ICONS[value] || value || 'phone', paths = ICON_PATHS[name] || ICON_PATHS.phone;
+  if (!window.Path2D) { g.fillStyle = color; g.fillText('•', x, y); return; }
+  g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24);
+  g.strokeStyle = color; g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
+  paths.forEach(function (d) { g.stroke(new Path2D(d)); }); g.restore();
+}
+
 /* Emoji, colours and scoring. The words are in TEXT, further down. */
 var VM = {
   roast: { emoji: '🔥', hex: '#ff5a45' },
@@ -496,6 +605,7 @@ en: {
   n: {
     day: { one: '{n} day', other: '{n} days' },
     dayWord: { one: 'day', other: 'days' },
+    weeks: { one: '{n} week', other: '{n} weeks' },
     hour: { one: '{n} hour', other: '{n} hours' },
     hoursADay: { one: 'hour a day', other: 'hours a day' },
     trips: { one: '{n} three-day road trip', other: '{n} three-day road trips' },
@@ -511,6 +621,7 @@ en: {
   fine: 'Everything runs on your device. Nothing you tap is sent anywhere, and only your language choice is saved.',
   learning: 'The oracle is learning you…', learningYou: 'Learning you:',
   ageOk: 'That’s me', hoursOk: 'That’s the truth', aWeek: '{weekU} a week', next: 'Next ↑', swipe: 'Swipe up',
+  weeks: { title: 'Life in weeks', hint: 'Each dot is one week left. Brighter dots are your phone time.' },
   tiers: ['Rare unicorn', 'Healthy human', 'Medium rare', 'Well done', 'Charcoal'],
   age: {
     roast: 'First, your age. Don’t lie, the oracle can smell it.',
@@ -650,7 +761,7 @@ en: {
     ['Sleep on it', 'Tomorrow-you has better ideas and more battery.'],
     ['Ask a friend first', 'The group chat shall decide.'],
     ['Reply with “k”', 'The shortest way to start a very long argument.'] ],
-  aria: { welcome: 'Welcome', lang: 'Language', modes: 'The four modes the oracle can pick from', like: 'Like this card', card: 'Card {i} of {n}', younger: 'One year younger', older: 'One year older', age: 'Your age in years', hours: 'Hours on your phone per day', answers: 'Answers', time: 'What that time could be', wheel: 'Decision wheel', sheet: 'Your share card', image: 'Your result as an image card' }
+  aria: { welcome: 'Welcome', lang: 'Language', modes: 'The four modes the oracle can pick from', like: 'Like this card', card: 'Card {i} of {n}', younger: 'One year younger', older: 'One year older', age: 'Your age in years', hours: 'Hours on your phone per day', answers: 'Answers', time: 'What that time could be', wheel: 'Decision wheel', sheet: 'Your share card', image: 'Your result as an image card', mute: 'Mute sound', unmute: 'Turn sound on' }
 },
 
 fr: {
@@ -658,6 +769,7 @@ fr: {
   n: {
     day: { one: '{n} jour', other: '{n} jours' },
     dayWord: { one: 'jour', other: 'jours' },
+    weeks: { one: '{n} semaine', other: '{n} semaines' },
     hour: { one: '{n} heure', other: '{n} heures' },
     hoursADay: { one: 'heure par jour', other: 'heures par jour' },
     trips: { one: '{n} road trip de trois jours', other: '{n} road trips de trois jours' },
@@ -674,6 +786,7 @@ fr: {
   fine: 'Tout se passe sur ton appareil. Rien de ce que tu touches n’est envoyé, et seul ton choix de langue est enregistré.',
   learning: 'L’oracle apprend à te connaître…', learningYou: 'Il te cerne :',
   ageOk: 'C’est moi', hoursOk: 'C’est la vérité', aWeek: '{weekU} par semaine', next: 'Suivant ↑', swipe: 'Swipe vers le haut',
+  weeks: { title: 'Ta vie en semaines', hint: 'Chaque point est une semaine restante. Les points lumineux sont ton temps d’écran.' },
   tiers: ['Licorne rare', 'Humain équilibré', 'À point', 'Bien cuit', 'Charbon'],
   age: {
     roast: 'D’abord, ton âge. Ne mens pas, l’oracle le sent.',
@@ -813,7 +926,7 @@ fr: {
     ['Dors dessus', 'Demain, tu auras de meilleures idées et plus de batterie.'],
     ['Demande conseil', 'Le groupe tranchera.'],
     ['Réponds « k »', 'Le chemin le plus court vers une très longue dispute.'] ],
-  aria: { welcome: 'Bienvenue', lang: 'Langue', modes: 'Les quatre modes que l’oracle peut choisir', like: 'Aimer cette carte', card: 'Carte {i} sur {n}', younger: 'Un an de moins', older: 'Un an de plus', age: 'Ton âge en années', hours: 'Heures par jour sur ton téléphone', answers: 'Réponses', time: 'Ce que ce temps pourrait être', wheel: 'Roue de décision', sheet: 'Ta carte à partager', image: 'Ton résultat sous forme d’image' }
+  aria: { welcome: 'Bienvenue', lang: 'Langue', modes: 'Les quatre modes que l’oracle peut choisir', like: 'Aimer cette carte', card: 'Carte {i} sur {n}', younger: 'Un an de moins', older: 'Un an de plus', age: 'Ton âge en années', hours: 'Heures par jour sur ton téléphone', answers: 'Réponses', time: 'Ce que ce temps pourrait être', wheel: 'Roue de décision', sheet: 'Ta carte à partager', image: 'Ton résultat sous forme d’image', mute: 'Couper le son', unmute: 'Activer le son' }
 },
 
 es: {
@@ -821,6 +934,7 @@ es: {
   n: {
     day: { one: '{n} día', other: '{n} días' },
     dayWord: { one: 'día', other: 'días' },
+    weeks: { one: '{n} semana', other: '{n} semanas' },
     hour: { one: '{n} hora', other: '{n} horas' },
     hoursADay: { one: 'hora al día', other: 'horas al día' },
     trips: { one: '{n} escapada de tres días', other: '{n} escapadas de tres días' },
@@ -837,6 +951,7 @@ es: {
   fine: 'Todo funciona en tu dispositivo. Nada de lo que tocas se envía a ningún sitio, y solo se guarda el idioma que eliges.',
   learning: 'El oráculo te está conociendo…', learningYou: 'Te va conociendo:',
   ageOk: 'Soy yo', hoursOk: 'Es la verdad', aWeek: '{weekU} a la semana', next: 'Siguiente ↑', swipe: 'Desliza hacia arriba',
+  weeks: { title: 'Tu vida en semanas', hint: 'Cada punto es una semana restante. Los puntos brillantes son tu tiempo de pantalla.' },
   tiers: ['Unicornio raro', 'Humano sano', 'Al punto', 'Bien cocido', 'Carbón'],
   age: {
     roast: 'Primero, tu edad. No mientas, el oráculo lo huele.',
@@ -976,7 +1091,7 @@ es: {
     ['Duerme primero', 'Mañana tendrás mejores ideas y más batería.'],
     ['Pide consejo', 'Que decida el grupo.'],
     ['Responde «k»', 'El camino más corto a una discusión muy larga.'] ],
-  aria: { welcome: 'Bienvenida', lang: 'Idioma', modes: 'Los cuatro modos que puede elegir el oráculo', like: 'Me gusta esta tarjeta', card: 'Tarjeta {i} de {n}', younger: 'Un año menos', older: 'Un año más', age: 'Tu edad en años', hours: 'Horas al día en tu teléfono', answers: 'Respuestas', time: 'Lo que podría ser ese tiempo', wheel: 'Ruleta de decisiones', sheet: 'Tu tarjeta para compartir', image: 'Tu resultado como imagen' }
+  aria: { welcome: 'Bienvenida', lang: 'Idioma', modes: 'Los cuatro modos que puede elegir el oráculo', like: 'Me gusta esta tarjeta', card: 'Tarjeta {i} de {n}', younger: 'Un año menos', older: 'Un año más', age: 'Tu edad en años', hours: 'Horas al día en tu teléfono', answers: 'Respuestas', time: 'Lo que podría ser ese tiempo', wheel: 'Ruleta de decisiones', sheet: 'Tu tarjeta para compartir', image: 'Tu resultado como imagen', mute: 'Silenciar sonido', unmute: 'Activar sonido' }
 },
 
 ar: {
@@ -984,6 +1099,7 @@ ar: {
   n: {
     day: { one: 'يوم واحد', two: 'يومين', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' },
     dayWord: { one: 'يوم', two: 'يومان', few: 'أيام', many: 'يومًا', other: 'يوم' },
+    weeks: { one: 'أسبوع واحد', two: 'أسبوعان', few: '{n} أسابيع', many: '{n} أسبوعًا', other: '{n} أسبوع' },
     hour: { one: 'ساعة واحدة', two: 'ساعتين', few: '{n} ساعات', many: '{n} ساعة', other: '{n} ساعة' },
     hoursADay: { few: 'ساعات يوميًا', other: 'ساعة يوميًا' },
     trips: { few: '{n} رحلات برية مدتها ثلاثة أيام', other: '{n} رحلة برية مدتها ثلاثة أيام' },
@@ -999,6 +1115,7 @@ ar: {
   fine: 'كل شيء يعمل على جهازك. لا يُرسَل شيء مما تلمسه إلى أي مكان، ولا يُحفظ سوى اختيارك للغة.',
   learning: 'العرّاف يتعرّف عليك…', learningYou: 'يتعرّف عليك:',
   ageOk: 'هذا أنا', hoursOk: 'هذه هي الحقيقة', aWeek: '{weekU} في الأسبوع', next: 'التالي ↑', swipe: 'اسحب للأعلى',
+  weeks: { title: 'حياتك بالأسابيع', hint: 'كل نقطة أسبوع متبقٍ. النقاط المضيئة وقت شاشتك.' },
   tiers: ['يونيكورن نادر', 'إنسان متوازن', 'نصف استواء', 'مطهو جيدًا', 'فحم'],
   age: {
     roast: 'أولًا، عمرك. لا تكذب، فالعرّاف يشمّ الكذب.',
@@ -1138,7 +1255,7 @@ ar: {
     ['نم على الفكرة', 'نسخة الغد منك لديها أفكار أفضل وبطارية أكثر.'],
     ['استشر صديقًا', 'المجموعة ستقرر.'],
     ['اكتب «طيب»', 'أقصر طريق إلى جدال طويل جدًا.'] ],
-  aria: { welcome: 'مرحبًا', lang: 'اللغة', modes: 'الأوضاع الأربعة التي يمكن أن يختارها العرّاف', like: 'أعجبتني هذه البطاقة', card: 'البطاقة {i} من {n}', younger: 'أصغر بسنة', older: 'أكبر بسنة', age: 'عمرك بالسنوات', hours: 'ساعات الهاتف في اليوم', answers: 'الإجابات', time: 'ما يمكن أن يكونه هذا الوقت', wheel: 'عجلة القرار', sheet: 'بطاقتك للمشاركة', image: 'نتيجتك كصورة' }
+  aria: { welcome: 'مرحبًا', lang: 'اللغة', modes: 'الأوضاع الأربعة التي يمكن أن يختارها العرّاف', like: 'أعجبتني هذه البطاقة', card: 'البطاقة {i} من {n}', younger: 'أصغر بسنة', older: 'أكبر بسنة', age: 'عمرك بالسنوات', hours: 'ساعات الهاتف في اليوم', answers: 'الإجابات', time: 'ما يمكن أن يكونه هذا الوقت', wheel: 'عجلة القرار', sheet: 'بطاقتك للمشاركة', image: 'نتيجتك كصورة', mute: 'كتم الصوت', unmute: 'تشغيل الصوت' }
 }
 
 };
@@ -1147,7 +1264,8 @@ ar: {
 var LANG_KEY = 'scroll-oracle-lang';
 var T = TEXT.en;
 
-function fill(text, v) { return text.replace(/\{(\w+)\}/g, function (m, k) { return v[k]; }); }
+function stripEmoji(text) { return String(text).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([.,!?;:])/g, '$1'); }
+function fill(text, v) { return stripEmoji(String(text).replace(/\{(\w+)\}/g, function (m, k) { return v[k]; })); }
 function fmt(n, dp) {
   var p = (dp == null ? String(n) : n.toFixed(dp)).split('.');
   if (p[0].length >= T.num[2]) p[0] = p[0].replace(/\B(?=(\d{3})+$)/g, T.num[0]);
@@ -1198,7 +1316,7 @@ function labelPage() {
   $('vsTag').hidden = $('vsNum').hidden = !vs;
   if (vs) {
     var name = T.personas[vs.who][0];
-    $('vsTag').innerHTML = '<span aria-hidden="true">' + PERSONAS[vs.who] + '</span>' + T.vs.tag;
+    $('vsTag').innerHTML = '<span aria-hidden="true">' + iconFor(PERSONAS[vs.who]) + '</span>' + T.vs.tag;
     $('hero').innerHTML = fill(T.vs.hero, { name: name, of: T.of ? T.of(name) : name });
     $('vsNum').innerHTML = '<b>' + fmt(vs.s.days) + '</b><span>' + count('daysOfTheirs', vs.s.days, { hoursU: count('hour', vs.s.hours) }) + '</span>';
   } else {
@@ -1207,13 +1325,17 @@ function labelPage() {
   $('lede').textContent = (vs ? T.vs : T).lede;
   $('startBtn').textContent = (vs ? T.vs : T).start;
   $('modes').setAttribute('aria-label', T.aria.modes);
-  $('modes').innerHTML = VOICES.map(function (v) { return '<li>' + VM[v].emoji + ' ' + T.modes[v][0] + '</li>'; }).join('');
+  $('modes').innerHTML = VOICES.map(function (v) { return '<li>' + iconFor(VM[v].emoji) + ' ' + T.modes[v][0] + '</li>'; }).join('');
   $('introFine').textContent = T.fine;
   heartBtn.setAttribute('aria-label', T.aria.like);
   sheet.setAttribute('aria-label', T.aria.sheet);
   shareImg.alt = T.aria.image;
+  soundBtn.innerHTML = iconFor(S.muted ? '🔇' : '🔊');
+  soundBtn.setAttribute('aria-pressed', String(S.muted));
+  soundBtn.setAttribute('aria-label', S.muted ? T.aria.unmute : T.aria.mute);
   $('sheetHelp').textContent = T.share.help;
   $('sheetClose').textContent = T.share.close;
+  $('intro').querySelector('.mark').innerHTML = iconFor('📱');
   updateVibe();
 }
 
@@ -1229,7 +1351,7 @@ function readChallenge() {
 function $(id) { return document.getElementById(id); }
 
 var feed = $('feed'), hud = $('hud'), segsEl = $('segs'), vibeEl = $('vibe'), heartBtn = $('heartBtn');
-var toastEl = $('toast'), sheet = $('sheet'), shareImg = $('shareImg');
+var toastEl = $('toast'), sheet = $('sheet'), shareImg = $('shareImg'), soundBtn = $('soundBtn');
 
 var S = {
   started: false, age: 24, hours: 5,
@@ -1238,7 +1360,8 @@ var S = {
   traits: {}, answers: {}, liked: 0, viewed: 0,
   cards: [], current: null,
   qOrder: shuffle(QUESTIONS.slice()), qUsed: 0,
-  battery: null, charging: false, last: null, vs: null
+  battery: null, charging: false, last: null, vs: null,
+  muted: (function () { try { return localStorage.getItem('scroll-oracle-muted') === '1'; } catch (e) { return false; } })()
 };
 
 try {
@@ -1253,6 +1376,72 @@ function toast(msg) {
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+}
+
+
+/* ---------- local motion, sound and haptics ---------- */
+var ambient = { cv: null, g: null, tone: 'roast', particles: [], raf: 0, last: 0 };
+function initAmbient() {
+  ambient.cv = $('ambient'); if (!ambient.cv) return;
+  ambient.g = ambient.cv.getContext('2d'); if (!ambient.g) return;
+  function resize() { ambient.cv.width = Math.max(1, innerWidth); ambient.cv.height = Math.max(1, innerHeight); }
+  resize(); window.addEventListener('resize', resize);
+  for (var i = 0; i < 34; i++) ambient.particles.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, v: 0.2 + Math.random() * 0.8, p: Math.random() * 6.28 });
+  if (reduced) drawAmbient(0); else ambient.raf = requestAnimationFrame(ambientFrame);
+}
+function setBackdropTone(tone) { ambient.tone = tone || 'roast'; if (reduced) drawAmbient(0); }
+function drawAmbient(now) {
+  var g = ambient.g; if (!g) return;
+  var w = ambient.cv.width, h = ambient.cv.height, color = VM[ambient.tone] ? VM[ambient.tone].hex : VM.roast.hex, dt = Math.min(0.05, (now - (ambient.last || now)) / 1000); ambient.last = now;
+  g.clearRect(0, 0, w, h);
+  if (ambient.tone === 'nerd') {
+    g.strokeStyle = hexA(color, 0.10); g.lineWidth = 1;
+    for (var x = 0; x < w; x += 42) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (var y = 0; y < h; y += 42) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  }
+  ambient.particles.forEach(function (p, i) {
+    if (!reduced) {
+      p.y -= p.v * dt * (ambient.tone === 'roast' ? 0.10 : 0.025);
+      p.x += Math.sin(now / 1800 + p.p) * dt * (ambient.tone === 'chaos' ? 0.09 : 0.018);
+      if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+      if (p.x < -0.05) p.x = 1.05; if (p.x > 1.05) p.x = -0.05;
+    }
+    var px = p.x * w, py = p.y * h, radius = p.r * (ambient.tone === 'nerd' ? 0.65 : 1.5);
+    g.fillStyle = hexA(color, ambient.tone === 'sweet' ? 0.12 : 0.18);
+    g.beginPath(); g.arc(px, py, radius, 0, Math.PI * 2); g.fill();
+    if (ambient.tone === 'chaos' && i % 4 === 0) { g.strokeStyle = hexA(color, 0.12); g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(now / 500 + p.p) * 45, py + Math.sin(now / 500 + p.p) * 45); g.stroke(); }
+  });
+}
+function ambientFrame(now) { drawAmbient(now); ambient.raf = requestAnimationFrame(ambientFrame); }
+document.addEventListener('visibilitychange', function () { if (reduced || !ambient.cv) return; cancelAnimationFrame(ambient.raf); if (!document.hidden) ambient.raf = requestAnimationFrame(ambientFrame); });
+var audioCtx = null;
+function feedback(kind) {
+  if (S.muted) return;
+  try { if (navigator.vibrate) navigator.vibrate(kind === 'result' ? [18, 35, 28] : 12); } catch (e) {}
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    var o = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
+    o.type = kind === 'result' ? 'triangle' : 'sine'; o.frequency.setValueAtTime(kind === 'result' ? 520 : kind === 'like' ? 440 : 330, now);
+    o.frequency.exponentialRampToValueAtTime(kind === 'result' ? 780 : 440, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(0.045, now + 0.012); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    o.connect(gain); gain.connect(audioCtx.destination); o.start(now); o.stop(now + 0.17);
+  } catch (e) {}
+}
+function fireConfetti(tone) {
+  if (reduced) return;
+  var cv = $('confetti'); if (!cv) return; cv.width = innerWidth; cv.height = innerHeight;
+  var g = cv.getContext('2d'); if (!g) return;
+  var colors = [VM[tone] ? VM[tone].hex : VM.roast.hex, '#fff3e8', '#59dcff', '#ff9bd2'];
+  var bits = []; for (var i = 0; i < 70; i++) bits.push({ x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.4, vx: (Math.random() - 0.5) * 180, vy: 100 + Math.random() * 220, r: Math.random() * 6.28, s: 4 + Math.random() * 7 });
+  var start = performance.now();
+  function frame(now) {
+    var t = (now - start) / 1000; g.clearRect(0, 0, cv.width, cv.height);
+    bits.forEach(function (b) { b.x += b.vx / 60; b.y += b.vy / 60; b.vy += 3; b.r += 0.08; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = colors[Math.floor(b.s) % colors.length]; g.fillRect(-b.s / 2, -b.s / 2, b.s, b.s * 0.55); g.restore(); });
+    if (t < 2.4) requestAnimationFrame(frame); else g.clearRect(0, 0, cv.width, cv.height);
+  }
+  requestAnimationFrame(frame);
 }
 
 /* ---------- algorithm HUD ---------- */
@@ -1274,16 +1463,16 @@ function updateVibe() {
     vibeEl.innerHTML = T.learning;
   } else {
     vibeEl.innerHTML = T.learningYou + ' ' + sorted.slice(0, 2).map(function (v) {
-      return '<b>' + VM[v].emoji + ' ' + T.modes[v][0] + ' ' + pct(Math.round(S.taste[v] / sum * 100)) + '</b>';
+      return '<b>' + iconFor(VM[v].emoji) + ' ' + T.modes[v][0] + ' ' + pct(Math.round(S.taste[v] / sum * 100)) + '</b>';
     }).join(' ');
   }
   vibeEl.classList.remove('pulse'); void vibeEl.offsetWidth; vibeEl.classList.add('pulse');
 }
-function setHudAccent(v) { hud.style.setProperty('--hud-accent', 'var(--' + v + ')'); }
+function setHudAccent(v) { hud.style.setProperty('--hud-accent', 'var(--' + v + ')'); setBackdropTone(v); }
 
 /* ---------- cards ---------- */
 function chip(c) {
-  return '<span class="chip"><span aria-hidden="true">' + VM[c.voice].emoji + '</span>' + T.modes[c.voice][1] + '</span>';
+  return '<span class="chip"><span aria-hidden="true">' + iconFor(VM[c.voice].emoji) + '</span>' + T.modes[c.voice][1] + '</span>';
 }
 function shell(c, extra) {
   var sec = document.createElement('section');
@@ -1316,7 +1505,7 @@ function ageCard(c) {
     '<output class="dial-n" id="ageOut" for="ageRange">' + S.age + '</output>' +
     '<button class="step" type="button" data-d="1" aria-label="' + T.aria.older + '">+</button></div>' +
     '<input class="range" id="ageRange" type="range" min="8" max="90" step="1" value="' + S.age + '" aria-label="' + T.aria.age + '">' +
-    '<button class="cta" type="button" data-act="ok">' + T.ageOk + '</button></div><span class="mark" aria-hidden="true">🎂</span>';
+    '<button class="cta" type="button" data-act="ok">' + T.ageOk + '</button></div><span class="mark" aria-hidden="true">' + iconFor('🎂') + '</span>';
   var range = sec.querySelector('#ageRange'), out = sec.querySelector('#ageOut');
   function set(v) { v = Math.max(8, Math.min(90, v)); S.age = v; range.value = v; out.textContent = v; inputsChanged(); }
   range.addEventListener('input', function () { set(+range.value); });
@@ -1324,6 +1513,32 @@ function ageCard(c) {
   sec.querySelector('[data-act="ok"]').addEventListener('click', function () { markAnswered(c); });
   return sec;
 }
+
+function weekTotal(age) { return Math.max(1, Math.round((LIFESPAN - age) * 52)); }
+function paintWeeks(g, age, hours, tone, x, y, w, h) {
+  var total = weekTotal(age), cols = 100, rows = Math.ceil(total / cols), cellW = w / cols, cellH = h / rows;
+  var accent = VM[tone] ? VM[tone].hex : VM.roast.hex, litCount = Math.round(hours * 2);
+  g.clearRect(x, y, w, h);
+  for (var i = 0; i < total; i++) {
+    var col = i % cols, row = Math.floor(i / cols), lit = ((i * 13 + 7) % 32) < litCount;
+    g.fillStyle = lit ? hexA(accent, 0.96) : 'rgba(201,186,222,0.20)';
+    g.beginPath(); g.arc(x + (col + 0.5) * cellW, y + (row + 0.5) * cellH, Math.max(1.1, Math.min(cellW, cellH) * 0.31), 0, Math.PI * 2); g.fill();
+  }
+}
+function drawWeekPoster(canvas, age, hours, tone) {
+  if (!canvas) return;
+  var g = canvas.getContext('2d'); if (!g) return;
+  paintWeeks(g, age, hours, tone, 0, 0, canvas.width, canvas.height);
+}
+function updateHoursPoster(c, root) {
+  if (!c || c.kind !== 'hours') return;
+  var el = root || c.el; if (!el) return;
+  var canvas = el.querySelector('#weekGrid'); if (!canvas) return;
+  drawWeekPoster(canvas, S.age, S.hours, c.voice);
+  var countEl = el.querySelector('#weekCount'); if (countEl) countEl.textContent = count('weeks', weekTotal(S.age));
+  var hint = el.querySelector('#weekHint'); if (hint) hint.textContent = T.weeks.hint;
+}
+
 function hoursCard(c) {
   var sec = shell(c);
   sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + T.hours[c.voice] + '</h2>' +
@@ -1331,13 +1546,16 @@ function hoursCard(c) {
     '<p class="tier" id="tier"></p>' +
     '<p class="subline" id="weekLine"></p>' +
     '<input class="range" id="hrRange" type="range" min="1" max="16" step="0.5" value="' + S.hours + '" aria-label="' + T.aria.hours + '">' +
-    '<button class="cta" type="button" data-act="ok">' + T.hoursOk + '</button></div><span class="mark" aria-hidden="true">⏳</span>';
+    '<div class="weeks-poster"><div class="weeks-head"><span>' + T.weeks.title + '</span><b id="weekCount"></b></div>' +
+    '<canvas id="weekGrid" width="1000" height="400" aria-label="' + T.weeks.title + '"></canvas><p id="weekHint">' + T.weeks.hint + '</p></div>' +
+    '<button class="cta" type="button" data-act="ok">' + T.hoursOk + '</button></div><span class="mark" aria-hidden="true">' + iconFor('⏳') + '</span>';
   var range = sec.querySelector('#hrRange');
   function show() {
     sec.querySelector('#hrOut').textContent = fmt(S.hours);
     sec.querySelector('#hrUnit').textContent = count('hoursADay', S.hours);
     sec.querySelector('#tier').textContent = T.tiers[tierFor(S.hours)];
     sec.querySelector('#weekLine').textContent = fill(T.aWeek, vals(compute(S.age, S.hours)));
+    updateHoursPoster(c, sec);
   }
   show();
   range.addEventListener('input', function () { S.hours = +range.value; show(); inputsChanged(); });
@@ -1349,8 +1567,8 @@ function questionCard(c) {
   var sec = shell(c);
   sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + words[c.voice] + '</h2>' +
     '<div class="opts" role="group" aria-label="' + T.aria.answers + '">' + q.opts.map(function (o, k) {
-      return '<button class="opt" type="button" data-k="' + k + '"><span class="oe" aria-hidden="true">' + o[0] + '</span><span>' + words.opts[k] + '</span></button>';
-    }).join('') + '</div></div><span class="mark" aria-hidden="true">' + q.emoji + '</span>';
+      return '<button class="opt" type="button" data-k="' + k + '"><span class="oe" aria-hidden="true">' + iconFor(o[0]) + '</span><span>' + words.opts[k] + '</span></button>';
+    }).join('') + '</div></div><span class="mark" aria-hidden="true">' + iconFor(q.emoji) + '</span>';
   var opts = sec.querySelectorAll('.opt');
   function lock(k) {
     opts.forEach(function (x, j) {
@@ -1374,7 +1592,7 @@ function questionCard(c) {
 }
 function interludeText(c) { return fill(T[c.kind][c.voice], vals(compute(S.age, S.hours))); }
 function interludeCard(c) {
-  var emoji = INTERLUDES[c.kind];
+  var emoji = iconFor(INTERLUDES[c.kind]);
   var sec = shell(c);
   sec.innerHTML = '<div class="stage">' + chip(c) + '<div class="big-emoji" aria-hidden="true">' + emoji + '</div>' +
     '<p class="say">' + interludeText(c) + '</p>' +
@@ -1393,6 +1611,7 @@ function resultShell(c) {
 function inputsChanged() {
   S.cards.forEach(function (c) {
     if (c.kind === 'week' || c.kind === 'year') c.el.querySelector('.say').textContent = interludeText(c);
+    if (c.kind === 'hours') updateHoursPoster(c);
     if (c.kind === 'result') c.rendered = false;
   });
 }
@@ -1426,10 +1645,13 @@ function refreshNext() {
   }
 }
 function scrollToCard(c) {
-  if (c) c.el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  if (!c) return;
+  if (!reduced) { c.el.classList.add('fling-in'); setTimeout(function () { c.el.classList.remove('fling-in'); }, 500); }
+  c.el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
 }
 function goNext() {
   if (!S.started) { start(); return; }
+  if (S.current && !reduced && S.current.kind !== 'result') { S.current.el.classList.add('fling-up'); setTimeout(function () { if (S.current) S.current.el.classList.remove('fling-up'); }, 450); }
   var n = S.current ? S.current.i + 1 : 0;
   scrollToCard(S.cards[n]);
 }
@@ -1444,6 +1666,7 @@ function markAnswered(c) {
   c.answered = true;
   var secs = (performance.now() - (c.t0 || performance.now())) / 1000;
   S.taste[c.voice] += secs < 6 ? 0.7 : 0.35;
+  feedback('answer');
   updateVibe();
   refreshNext();
   setTimeout(function () { if (S.current === c) goNext(); }, reduced ? 120 : 520);
@@ -1511,6 +1734,7 @@ function setLike(c, on, x, y) {
   c.liked = on;
   S.liked += on ? 1 : -1;
   S.taste[c.voice] = Math.max(0.2, S.taste[c.voice] + (on ? 2.5 : -2.5));
+  feedback(on ? 'like' : 'answer');
   if (on) {
     if (x == null) { var hr = heartBtn.getBoundingClientRect(); x = hr.left + hr.width / 2; y = hr.top + hr.height / 2; }
     burst(x, y);
@@ -1582,10 +1806,12 @@ function countUp(node, to, ms) {
   if (reduced) { node.textContent = fmt(to); return; }
   var t0 = performance.now();
   function frame(now) {
-    var p = Math.min(1, (now - t0) / ms);
-    var e = 1 - Math.pow(1 - p, 4);
-    node.textContent = fmt(Math.round(to * e));
-    if (p < 1) requestAnimationFrame(frame);
+    var p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 4), text = fmt(Math.round(to * e));
+    if (p < 1) {
+      node.innerHTML = text.split('').map(function (ch) { return /\d/.test(ch) ? '<span class="odo-digit" data-digit="' + ch + '" aria-hidden="true"></span>' : '<span class="odo-sep" aria-hidden="true">' + ch + '</span>'; }).join('');
+      node.setAttribute('aria-label', text);
+      requestAnimationFrame(frame);
+    } else { node.textContent = fmt(to); node.removeAttribute('aria-label'); }
   }
   requestAnimationFrame(frame);
 }
@@ -1609,17 +1835,27 @@ function versus(me, them) {
   var gap = them.s.days - me.s.days, hours = me.s.hours - them.s.hours;
   var why = !gap ? '' : !hours ? 'same' : gap > 0 && hours > 0 ? 'more' : gap < 0 && hours < 0 ? 'less' : '';
   function side(p, label, won) {
-    return '<div class="vs-side v-' + p.tone + (won ? ' won' : '') + '"><span class="vs-who">' + label + (won ? ' <span aria-hidden="true">🏆</span>' : '') + '</span>' +
+    return '<div class="vs-side v-' + p.tone + (won ? ' won' : '') + '"><span class="vs-who">' + label + (won ? ' <span aria-hidden="true">' + iconFor('🏆') + '</span>' : '') + '</span>' +
       '<b>' + fmt(p.s.days) + '</b><span class="vs-u">' + count('dayWord', p.s.days) + '</span>' +
       '<span class="vs-u">' + fill(T.vs.perDay, { hoursU: count('hour', p.s.hours) }) + '</span>' +
-      '<span class="vs-p">' + PERSONAS[p.who] + ' ' + T.personas[p.who][0] + '</span>' +
-      '<span class="vs-u">' + VM[p.tone].emoji + ' ' + T.modes[p.tone][1] + '</span></div>';
+      '<span class="vs-p">' + iconFor(PERSONAS[p.who]) + ' ' + T.personas[p.who][0] + '</span>' +
+      '<span class="vs-u">' + iconFor(VM[p.tone].emoji) + ' ' + T.modes[p.tone][1] + '</span></div>';
   }
   return '<section class="sec" id="versus"><h3>' + T.vs.title + '</h3>' +
     '<div class="vs-grid">' + side(me, T.vs.you, gap > 0) + side(them, T.vs.them, gap < 0) + '</div>' +
     '<p class="vs-line">' + fill(T.vs[me.tone][gap > 0 ? 'win' : gap < 0 ? 'lose' : 'tie'], { diffU: count('day', Math.abs(gap)) }) + '</p>' +
     (why ? '<p class="vs-age">' + T.vs.age[why] + '</p>' : '') + '</section>';
 }
+
+function initResultTilt(root) {
+  var hero = root.querySelector('.r-hero'); if (!hero || reduced || (matchMedia && matchMedia('(pointer: coarse)').matches)) return;
+  hero.addEventListener('pointermove', function (e) {
+    var r = hero.getBoundingClientRect(), rx = (0.5 - (e.clientY - r.top) / r.height) * 7, ry = ((e.clientX - r.left) / r.width - 0.5) * 9;
+    hero.style.transform = 'rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+  });
+  hero.addEventListener('pointerleave', function () { hero.style.transform = ''; });
+}
+
 function renderResult(c) {
   if (c.rendered) return;
   c.rendered = true;
@@ -1633,24 +1869,24 @@ function renderResult(c) {
   var sum = VOICES.reduce(function (a, v) { return a + S.taste[v]; }, 0);
   var bars = VOICES.map(function (v) {
     var p = Math.round(S.taste[v] / sum * 100);
-    return '<div class="bar" style="--accent:var(--' + v + ')"><span>' + VM[v].emoji + ' ' + T.modes[v][0] + '</span><span class="bar-t"><i style="width:' + p + '%"></i></span><span class="bar-v">' + pct(p) + '</span></div>';
+    return '<div class="bar" style="--accent:var(--' + v + ')"><span>' + iconFor(VM[v].emoji) + ' ' + T.modes[v][0] + '</span><span class="bar-t"><i style="width:' + p + '%"></i></span><span class="bar-v">' + pct(p) + '</span></div>';
   }).join('');
-  var notes = noticed(s, v).map(function (n) { return '<li><span class="ne" aria-hidden="true">' + n[0] + '</span><span>' + n[1] + '</span></li>'; }).join('');
+  var notes = noticed(s, v).map(function (n) { return '<li><span class="ne" aria-hidden="true">' + iconFor(n[0]) + '</span><span>' + n[1] + '</span></li>'; }).join('');
   var root = c.el.querySelector('#resultIn');
   root.innerHTML =
-    '<span class="chip"><span aria-hidden="true">' + VM[tone].emoji + '</span>' + fill(T.unlocked, { mode: T.modes[tone][1] }) + '</span>' +
+    '<span class="chip"><span aria-hidden="true">' + iconFor(VM[tone].emoji) + '</span>' + fill(T.unlocked, { mode: T.modes[tone][1] }) + '</span>' +
     '<p class="r-intro">' + fill(T.opening[tone], { n: fmt(S.viewed) }) + '</p>' +
     '<div class="r-hero"><div class="r-k">' + T.numTitle + '</div>' +
     '<div class="r-num" id="rNum">' + fmt(s.days) + '</div>' +
     '<div class="r-sub">' + fill(T.numSub, v) + '</div></div>' +
     (S.vs ? versus(L, S.vs) : '') +
-    '<article class="persona"><div class="p-e" aria-hidden="true">' + PERSONAS[who] + '</div><div><h3>' + T.personas[who][0] + '</h3><p>' + T.personas[who][1] + '</p></div></article>' +
+    '<article class="persona"><div class="p-e" aria-hidden="true">' + iconFor(PERSONAS[who]) + '</div><div><h3>' + T.personas[who][0] + '</h3><p>' + T.personas[who][1] + '</p></div></article>' +
     '<p class="verdict">' + fill(T.verdict[tone], v) + '</p>' +
     '<section class="twist"><h3>' + T.twistTitle + '</h3><p>' + fill(T.twist, v) + '</p></section>' +
     '<section class="eq" aria-label="' + T.aria.time + '">' +
-    '<div><b>🎬 ' + fmt(s.movies) + '</b><span>' + T.movies + '</span></div>' +
-    '<div><b>📚 ' + fmt(s.books) + '</b><span>' + T.books + '</span></div>' +
-    '<div><b>🌍 ' + fmt(s.laps) + '</b><span>' + T.laps + '</span></div></section>' +
+    '<div><b>' + iconFor('🎬') + ' ' + fmt(s.movies) + '</b><span>' + T.movies + '</span></div>' +
+    '<div><b>' + iconFor('📚') + ' ' + fmt(s.books) + '</b><span>' + T.books + '</span></div>' +
+    '<div><b>' + iconFor('🌍') + ' ' + fmt(s.laps) + '</b><span>' + T.laps + '</span></div></section>' +
     '<section class="sec"><h3>' + T.noticedTitle + '</h3><ul class="noticed">' + notes + '</ul></section>' +
     '<section class="sec"><h3>' + T.barsTitle + '</h3><div class="bars">' + bars + '</div></section>' +
     '<div class="actions"><button class="cta" id="challengeBtn" type="button">' + (navigator.share ? T.share.challenge : T.share.copy) + '</button>' +
@@ -1665,6 +1901,9 @@ function renderResult(c) {
     '<p class="fine">' + fill(T.fineResult, v) + '</p>';
 
   countUp(root.querySelector('#rNum'), s.days, 1900);
+  initResultTilt(root);
+  feedback('result');
+  fireConfetti(tone);
   $('challengeBtn').addEventListener('click', sendChallenge);
   $('imageBtn').addEventListener('click', sendImage);
   $('againBtn').addEventListener('click', playAgain);
@@ -1761,7 +2000,7 @@ function drawShare(L) {
   g.fillText('SCROLL ORACLE', W / 2, 150);
   try { g.letterSpacing = '0px'; } catch (e) {}
   g.font = '260px ' + FONT; g.fillStyle = '#fff3e8';
-  g.fillText(PERSONAS[L.who], W / 2, 520);
+  drawIcon(g, PERSONAS[L.who], W / 2, 500, 230, '#fff3e8');
   g.font = '900 76px ' + FONT;
   var y = 680;
   wrapLines(g, T.personas[L.who][0], 880).forEach(function (ln) { g.fillText(ln, W / 2, y); y += 88; });
@@ -1773,16 +2012,21 @@ function drawShare(L) {
   g.fillText(num, W / 2, 1180);
   g.font = '800 58px ' + FONT; g.fillStyle = '#fff3e8';
   g.fillText(count('daysOfMine', L.s.days), W / 2, 1300);
+  g.font = '700 30px ' + FONT; g.fillStyle = '#c9bade';
+  g.fillText(T.weeks.title, W / 2, 1360);
+  var poster = document.createElement('canvas'); poster.width = 1000; poster.height = 400;
+  paintWeeks(poster.getContext('2d'), L.s.age, L.s.hours, L.tone, 0, 0, 1000, 400);
+  g.drawImage(poster, 90, 1375, 900, 130);
   g.font = '700 42px ' + FONT;
-  var twist = wrapLines(g, fill(T.share.twist, v), 820), box = 78 + twist.length * 56, by = 1500 - box / 2;
+  var twist = wrapLines(g, fill(T.share.twist, v), 820), box = 78 + twist.length * 56, by = 1620 - box / 2;
   g.fillStyle = 'rgba(255,255,255,0.1)';
   g.beginPath(); g.roundRect ? g.roundRect(90, by, 900, box, 36) : g.rect(90, by, 900, box); g.fill();
   g.fillStyle = '#fff3e8';
   twist.forEach(function (ln, i) { g.fillText(ln, W / 2, by + 81 + i * 56); });
   g.font = '800 48px ' + FONT;
-  g.fillText(T.share.ask, W / 2, 1730);
+  g.fillText(T.share.ask, W / 2, 1800);
   g.fillStyle = '#c9bade'; g.font = '700 34px ' + FONT;
-  g.fillText(SITE.replace(/^https?:\/\/|\/$/g, ''), W / 2, 1800);
+  g.fillText(SITE.replace(/^https?:\/\/|\/$/g, ''), W / 2, 1860);
   return cv;
 }
 var sheetReturnFocus = null;
@@ -1817,7 +2061,7 @@ function drawWheel(rot) {
     g.save(); g.translate(cx, cy); g.rotate(a0 + seg / 2);
     g.fillStyle = '#1a0d00'; g.textBaseline = 'middle';
     g.textAlign = 'center'; g.font = '40px system-ui, sans-serif';
-    g.fillText(WHEEL[i], R - 38, 2);
+    drawIcon(g, WHEEL[i], R - 38, 2, 42, '#1a0d00');
     var size = 27;
     do { g.font = '800 ' + size + 'px ' + FONT; size--; } while (g.measureText(T.wheel[i][0]).width > 176 && size > 14);
     g.textAlign = 'right'; g.direction = T.dir;
@@ -1846,12 +2090,18 @@ function spin() {
     drawWheel(wheelRot);
     if (p < 1) { requestAnimationFrame(frame); return; }
     spinning = false; btn.disabled = false; btn.textContent = T.spinAgain;
-    out.innerHTML = '<b>' + WHEEL[t] + ' ' + T.wheel[t][0] + '</b><span>' + T.wheel[t][1] + ' ' + fill(T.wheelAs, { persona: T.personas[S.last.who][0] }) + '</span>';
+    out.innerHTML = '<b>' + iconFor(WHEEL[t]) + ' ' + T.wheel[t][0] + '</b><span>' + T.wheel[t][1] + ' ' + fill(T.wheelAs, { persona: T.personas[S.last.who][0] }) + '</span>';
   }
   requestAnimationFrame(frame);
 }
 
 /* ---------- boot ---------- */
+soundBtn.addEventListener('click', function () {
+  S.muted = !S.muted;
+  try { localStorage.setItem('scroll-oracle-muted', S.muted ? '1' : '0'); } catch (e) {}
+  labelPage();
+  if (!S.muted) feedback('like');
+});
 $('langs').addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (!b) return;
@@ -1862,6 +2112,7 @@ $('langs').addEventListener('click', function (e) {
 /* a challenge link opened in a tab that already has the page */
 window.addEventListener('hashchange', function () { S.vs = readChallenge(); labelPage(); rebuildCards(); });
 S.vs = readChallenge();
+initAmbient();
 setLang(firstLang());
 })();
 </script>
