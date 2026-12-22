@@ -326,6 +326,28 @@ button { font-family: inherit; }
 .odo-sep { display: inline-block; }
 @keyframes odoRoll { from { transform: translateY(-0.75em); opacity: 0.25; } to { transform: translateY(0); opacity: 1; } }
 
+
+/* Phase 3: swipe, hold and reflex cards. */
+.k-choice, .k-hold, .k-reflex { touch-action: pan-y; }
+.choice-track { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.choice-opt { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 14px; min-height: 132px; padding: 16px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); font: 700 1rem/1.3 var(--font-body); text-align: start; cursor: pointer; touch-action: manipulation; }
+.choice-opt .choice-dir { color: var(--accent); font: 900 1.8rem/1 var(--font-display); }
+.choice-opt.picked { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.choice-opt:disabled:not(.picked) { opacity: 0.45; }
+.hold-btn { position: relative; overflow: hidden; min-height: 64px; padding: 16px 26px; border: 1.5px solid var(--accent); border-radius: 999px; background: var(--surface); color: var(--ink); font: 800 1rem/1 var(--font-display); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.hold-btn .hold-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); opacity: 0.35; pointer-events: none; }
+.hold-btn .hold-label { position: relative; z-index: 1; }
+.hold-btn.holding .hold-fill { animation: holdFill 0.9s linear forwards; }
+@keyframes holdFill { to { width: 100%; } }
+.hold-reveal { padding: 16px; border-radius: 18px; background: var(--surface); color: var(--accent); font: 800 1.15rem/1.35 var(--font-display); }
+.reflex-target { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 104px; padding: 18px; border: 2px solid var(--accent); border-radius: 24px; background: var(--surface); color: var(--ink); font: 800 1.15rem/1.3 var(--font-display); cursor: pointer; touch-action: manipulation; }
+.reflex-target .icon { width: 42px; height: 42px; color: var(--accent); }
+.reflex-status { min-height: 1.4em; margin: 0; color: var(--accent); font-weight: 700; }
+.daily-link { align-self: flex-start; padding: 4px 0; border: 0; background: transparent; color: var(--muted); font: 700 0.82rem/1.3 var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
+.daily-in h2 { margin: 0; color: var(--ink); font: 900 1.8rem/1.15 var(--font-display); text-align: center; }
+.daily-in p { margin: 0; }
+@media (max-width: 359px) { .choice-track { grid-template-columns: 1fr; } .choice-opt { min-height: 86px; } }
+
 /* right to left. Arabic letters join up, so they must not be spaced out, and they need taller lines. */
 [dir="rtl"] { --glow-x: 5%; }
 :lang(ar) .hero, :lang(ar) .q, :lang(ar) .chip, :lang(ar) .swipe, :lang(ar) .r-k, :lang(ar) .twist h3, :lang(ar) .sec h3 { letter-spacing: 0; }
@@ -341,6 +363,8 @@ button { font-family: inherit; }
   .opt { min-height: 54px; padding-block: 6px; }
 }
 @media (max-height: 700px) {
+  .feed { scroll-snap-type: y proximity; }
+  .card { scroll-snap-stop: normal; }
   .intro { padding-top: calc(env(safe-area-inset-top, 0px) + 66px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
   .intro .stage { gap: 14px; }
   .intro .eye { width: 72px; }
@@ -414,7 +438,8 @@ button { font-family: inherit; }
         <li>🔥 Roast</li><li>💖 Soft</li><li>📊 Nerd</li><li>🌀 Chaos</li>
       </ul>
       <button class="cta" id="startBtn" type="button">Start scrolling ↑</button>
-      <p class="fine" id="introFine">Everything runs on your device. Nothing you tap is sent anywhere, and only your language choice is saved.</p>
+      <p class="fine" id="introFine">Everything runs on your device. Nothing you tap is sent anywhere. Your language, sound choice and taste are saved only on this device.</p>
+      <button class="daily-link" id="dailyIntroBtn" type="button"></button>
     </div>
     <span class="mark" aria-hidden="true"></span>
   </section>
@@ -428,6 +453,16 @@ button { font-family: inherit; }
     <img id="shareImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Your result as an image card">
     <p id="sheetHelp">Press and hold the image on a phone, or right-click it on a computer, to save it.</p>
     <button class="cta quiet" id="sheetClose" type="button">Close</button>
+  </div>
+</div>
+
+<div class="sheet" id="dailySheet" role="dialog" aria-modal="true" aria-label="Daily oracle" hidden>
+  <div class="sheet-in daily-in">
+    <span class="chip" id="dailyTag"></span>
+    <h2 id="dailyTitle"></h2>
+    <p id="dailyText"></p>
+    <p id="dailyStreak"></p>
+    <button class="cta quiet" id="dailyClose" type="button">Close</button>
   </div>
 </div>
 
@@ -497,6 +532,10 @@ function shuffle(arr, rnd) {
 
 /* Inline SVG icons keep the page self-contained and avoid a font/emoji dependency. */
 var ICON_PATHS = {
+  'arrow-left': ['M20 12H4', 'M10 6l-6 6 6 6'],
+  'arrow-right': ['M4 12h16', 'M14 6l6 6-6 6'],
+  music: ['M9 18V5l10-2v13', 'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', 'M19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'],
+  game: ['M6 7h12a4 4 0 0 1 4 4v5a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-5a4 4 0 0 1 4-4Z', 'M7 11v4', 'M5 13h4', 'M16 12h.01', 'M18 15h.01'],
   phone: ['M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z', 'M10 5h4', 'M11 19h2'],
   flame: ['M12 2c1 5-4 5-4 10a4 4 0 0 0 8 0c0-2-1-3-2-4 0 3-2 3-2 5a2 2 0 0 1-4 0c0-5 4-6 4-11Z'],
   heart: ['M12 21C8 17 3 13 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 5-5 9-9 13Z'],
@@ -552,7 +591,8 @@ var EMOJI_ICONS = {
   '🪫':'battery','🟡':'dot','🟢':'dot','🔌':'plug','✨':'sparkle','📚':'book','🐉':'dragon','🔕':'mute','⚡':'bolt','✍️':'pen','👻':'ghost',
   '📞':'phone','🌤️':'sun','🗓️':'calendar','🤷':'shrug','🚧':'barrier','1️⃣':'one','5️⃣':'five','🔟':'ten','🌅':'sunrise','🐸':'frog','👀':'eye',
   '☎️':'phone','🧑‍🤝‍🧑':'users','💀':'skull','🎬':'movie','🌍':'globe','❤️':'heart','🧊':'ice','🏆':'trophy','👍':'like','💻':'computer','⏱️':'timer',
-  '🔊':'speaker','🔇':'mute','🌆':'sun','☀️':'sun','🌙':'moon'
+  '🔊':'speaker','🔇':'mute','🌆':'sun','☀️':'sun','🌙':'moon',
+  '📅':'calendar','🎵':'music','🎧':'music','📻':'music','🎮':'game','👥':'users'
 };
 function icon(name, extra) {
   var paths = ICON_PATHS[name] || ICON_PATHS.phone;
@@ -574,7 +614,9 @@ var VM = {
   nerd: { emoji: '📊', hex: '#59dcff' },
   chaos: { emoji: '🌀', hex: '#e6ff3d' }
 };
-var PLAN = ['age', 'hours', 'week', 'q', 'q', 'year', 'q', 'q', 'tease', 'result'];
+var PLAN = ['age', 'hours', 'week', 'q', 'choice', 'year', 'hold', 'reflex', 'tease', 'result'];
+var INTERACTIVE = ['q', 'choice', 'hold', 'reflex'];
+var CARD_LIBRARY = {};
 
 var QUESTIONS = [
   { id: 'wake', emoji: '⏰', opts: [['📱', { early: 2 }], ['🚽', { early: 1 }], ['😴', { snooze: 2 }], ['🧘', { monk: 2 }]] },
@@ -584,6 +626,16 @@ var QUESTIONS = [
   { id: 'public', emoji: '🚶', opts: [['🌤️', { monk: 1 }], ['🗓️', {}], ['🤷', { doom: 2 }], ['🚧', { doom: 2 }]] },
   { id: 'night', emoji: '🌙', opts: [['1️⃣', {}], ['5️⃣', { night: 1 }], ['🔟', { night: 2 }], ['🌅', { night: 2 }]] }
 ];
+QUESTIONS.push(
+  { id: 'music', emoji: '🎵', opts: [['🎧', { eager: 1 }], ['🔇', { monk: 2 }], ['📻', { night: 1 }], ['🎮', { eager: 2 }]] },
+  { id: 'social', emoji: '👥', opts: [['📞', { squad: 2 }], ['✍️', { overthink: 2 }], ['👻', { ghost: 2 }], ['🌤️', { monk: 1 }]] },
+  { id: 'work', emoji: '💼', opts: [['⏰', { planner: 2 }], ['🔋', { anxious: 1 }], ['😴', { snooze: 2 }], ['⚡', { eager: 2 }]] },
+  { id: 'sleep', emoji: '😴', opts: [['🌙', { night: 2 }], ['⏰', { snooze: 1 }], ['📱', { eager: 1 }], ['🧘', { monk: 2 }]] }
+);
+VOICES.forEach(function (tone) {
+  CARD_LIBRARY[tone] = [];
+  QUESTIONS.forEach(function (q) { INTERACTIVE.forEach(function (kind) { CARD_LIBRARY[tone].push({ qid: q.id, kind: kind, voice: tone }); }); });
+});
 var QMAP = {};
 QUESTIONS.forEach(function (q) { QMAP[q.id] = q; });
 
@@ -618,7 +670,7 @@ en: {
   hero: 'How many days of your life will <em>your phone</em> take?',
   lede: 'Swipe through a few quick cards. The oracle watches what you tap, learns which jokes you like, then tells you the number.',
   start: 'Start scrolling ↑',
-  fine: 'Everything runs on your device. Nothing you tap is sent anywhere, and only your language choice is saved.',
+  fine: 'Everything runs on your device. Nothing you tap is sent anywhere. Your language, sound choice and taste are saved only on this device.',
   learning: 'The oracle is learning you…', learningYou: 'Learning you:',
   ageOk: 'That’s me', hoursOk: 'That’s the truth', aWeek: '{weekU} a week', next: 'Next ↑', swipe: 'Swipe up',
   weeks: { title: 'Life in weeks', hint: 'Each dot is one week left. Brighter dots are your phone time.' },
@@ -783,7 +835,7 @@ fr: {
   hero: 'Combien de jours de ta vie <em>ton téléphone</em> va-t-il prendre ?',
   lede: 'Fais défiler quelques cartes. L’oracle observe ce que tu touches, apprend quelles blagues tu aimes, puis te donne le chiffre.',
   start: 'Commencer à scroller ↑',
-  fine: 'Tout se passe sur ton appareil. Rien de ce que tu touches n’est envoyé, et seul ton choix de langue est enregistré.',
+  fine: 'Tout se passe sur ton appareil. Rien de ce que tu touches n’est envoyé. Ta langue, ton son et tes goûts sont enregistrés uniquement sur cet appareil.',
   learning: 'L’oracle apprend à te connaître…', learningYou: 'Il te cerne :',
   ageOk: 'C’est moi', hoursOk: 'C’est la vérité', aWeek: '{weekU} par semaine', next: 'Suivant ↑', swipe: 'Swipe vers le haut',
   weeks: { title: 'Ta vie en semaines', hint: 'Chaque point est une semaine restante. Les points lumineux sont ton temps d’écran.' },
@@ -948,7 +1000,7 @@ es: {
   hero: '¿Cuántos días de tu vida se llevará <em>tu teléfono</em>?',
   lede: 'Desliza unas tarjetas rápidas. El oráculo observa lo que tocas, aprende qué chistes te gustan y luego te dice el número.',
   start: 'Empezar a deslizar ↑',
-  fine: 'Todo funciona en tu dispositivo. Nada de lo que tocas se envía a ningún sitio, y solo se guarda el idioma que eliges.',
+  fine: 'Todo funciona en tu dispositivo. Nada de lo que tocas se envía a ningún sitio. Tu idioma, el sonido y tus gustos se guardan solo en este dispositivo.',
   learning: 'El oráculo te está conociendo…', learningYou: 'Te va conociendo:',
   ageOk: 'Soy yo', hoursOk: 'Es la verdad', aWeek: '{weekU} a la semana', next: 'Siguiente ↑', swipe: 'Desliza hacia arriba',
   weeks: { title: 'Tu vida en semanas', hint: 'Cada punto es una semana restante. Los puntos brillantes son tu tiempo de pantalla.' },
@@ -1112,7 +1164,7 @@ ar: {
   hero: 'كم يومًا من حياتك سيأخذ <em>هاتفك</em>؟',
   lede: 'مرّر بضع بطاقات سريعة. العرّاف يراقب ما تلمسه، ويتعلّم أي النكات تعجبك، ثم يخبرك بالرقم.',
   start: 'ابدأ التمرير ↑',
-  fine: 'كل شيء يعمل على جهازك. لا يُرسَل شيء مما تلمسه إلى أي مكان، ولا يُحفظ سوى اختيارك للغة.',
+  fine: 'كل شيء يعمل على جهازك. لا يُرسَل شيء مما تلمسه إلى أي مكان. لغتك وصوتك وتفضيلاتك تُحفظ فقط على هذا الجهاز.',
   learning: 'العرّاف يتعرّف عليك…', learningYou: 'يتعرّف عليك:',
   ageOk: 'هذا أنا', hoursOk: 'هذه هي الحقيقة', aWeek: '{weekU} في الأسبوع', next: 'التالي ↑', swipe: 'اسحب للأعلى',
   weeks: { title: 'حياتك بالأسابيع', hint: 'كل نقطة أسبوع متبقٍ. النقاط المضيئة وقت شاشتك.' },
@@ -1260,6 +1312,48 @@ ar: {
 
 };
 
+
+/* Phase 3 words: ten scenarios, four interaction styles, and the daily oracle. */
+TEXT.en.q.music = { roast: 'Music playing while you scroll? The algorithm notices.', sweet: 'What helps you unwind with your phone?', nerd: 'Median audio source during leisure screen time:', chaos: 'A ghost DJ demands one more song. You…', opts: ['Headphones on', 'Silence, please', 'Radio in the background', 'Game soundtrack'] };
+TEXT.en.q.social = { roast: 'The group chat is typing. Are you the reason?', sweet: 'How do you like to stay close to people?', nerd: 'Preferred social channel during free time:', chaos: 'The group chat has summoned you. Your move…', opts: ['Call a friend', 'Write a long reply', 'Read without replying', 'Go outside instead'] };
+TEXT.en.q.work = { roast: 'Work notification? Your phone is clocking in too.', sweet: 'How do you switch off after a busy day?', nerd: 'Typical work-related interruption pattern:', chaos: 'Your boss is in your pocket. Choose your defense…', opts: ['Check immediately', 'Charge and ignore', 'Scroll instead', 'Set a boundary'] };
+TEXT.en.q.sleep = { roast: 'Bedtime is a suggestion. What keeps you up?', sweet: 'What helps you wind down at night?', nerd: 'Common nighttime screen-time trigger:', chaos: 'The moon is watching. One last scroll…', opts: ['One more video', 'Alarm negotiation', 'Music or podcasts', 'Put it away'] };
+TEXT.fr.q.music = { roast: 'De la musique pendant que tu scrolles ? L’algorithme remarque.', sweet: 'Qu’est-ce qui t’aide à te détendre avec ton téléphone ?', nerd: 'Source audio médiane pendant le temps d’écran de loisir :', chaos: 'Un DJ fantôme demande une chanson de plus. Tu…', opts: ['Casque sur les oreilles', 'Silence, s’il vous plaît', 'Radio en arrière-plan', 'Bande-son de jeu'] };
+TEXT.fr.q.social = { roast: 'Le groupe est en train d’écrire. C’est toi la raison ?', sweet: 'Comment restes-tu proche des gens ?', nerd: 'Canal social favori pendant le temps libre :', chaos: 'Le groupe t’a convoqué. À toi de jouer…', opts: ['Appeler un ami', 'Écrire une longue réponse', 'Lire sans répondre', 'Sortir plutôt'] };
+TEXT.fr.q.work = { roast: 'Notification pro ? Ton téléphone pointe aussi.', sweet: 'Comment déconnectes-tu après une journée chargée ?', nerd: 'Interruption professionnelle typique :', chaos: 'Ton chef est dans ta poche. Choisis ta défense…', opts: ['Vérifier tout de suite', 'Recharger et ignorer', 'Scroller plutôt', 'Poser une limite'] };
+TEXT.fr.q.sleep = { roast: 'L’heure du coucher est une suggestion. Qu’est-ce qui te réveille ?', sweet: 'Qu’est-ce qui t’aide à te détendre la nuit ?', nerd: 'Déclencheur fréquent de temps d’écran nocturne :', chaos: 'La lune regarde. Encore un scroll…', opts: ['Une vidéo de plus', 'Négocier l’alarme', 'Musique ou podcasts', 'Ranger le téléphone'] };
+TEXT.es.q.music = { roast: '¿Música mientras haces scroll? El algoritmo lo nota.', sweet: '¿Qué te ayuda a relajarte con el teléfono?', nerd: 'Fuente de audio mediana durante el tiempo de ocio:', chaos: 'Un DJ fantasma pide una canción más. Tú…', opts: ['Auriculares puestos', 'Silencio, por favor', 'Radio de fondo', 'Música de videojuegos'] };
+TEXT.es.q.social = { roast: 'El grupo está escribiendo. ¿Tú eres la razón?', sweet: '¿Cómo te gusta mantenerte cerca de la gente?', nerd: 'Canal social favorito durante el tiempo libre:', chaos: 'El grupo te ha convocado. Tu movimiento…', opts: ['Llamar a un amigo', 'Escribir una respuesta larga', 'Leer sin responder', 'Salir mejor'] };
+TEXT.es.q.work = { roast: '¿Notificación de trabajo? Tu teléfono también fichó.', sweet: '¿Cómo te desconectas después de un día ocupado?', nerd: 'Interrupción laboral típica:', chaos: 'Tu jefe está en tu bolsillo. Elige tu defensa…', opts: ['Revisar ahora', 'Cargar e ignorar', 'Hacer scroll', 'Poner un límite'] };
+TEXT.es.q.sleep = { roast: 'La hora de dormir es una sugerencia. ¿Qué te mantiene despierto?', sweet: '¿Qué te ayuda a relajarte por la noche?', nerd: 'Activador frecuente de pantalla nocturna:', chaos: 'La luna te mira. Una última pasada…', opts: ['Un video más', 'Negociar la alarma', 'Música o pódcasts', 'Guardar el teléfono'] };
+TEXT.ar.q.music = { roast: 'موسيقى أثناء التمرير؟ الخوارزمية تلاحظ.', sweet: 'ما الذي يساعدك على الاسترخاء مع هاتفك؟', nerd: 'مصدر الصوت الوسطي أثناء وقت الفراغ:', chaos: 'يلعب دي جي شبح ويطلب أغنية أخرى. تختار…', opts: ['السماعات في أذني', 'صمت من فضلك', 'إذاعة في الخلفية', 'موسيقى الألعاب'] };
+TEXT.ar.q.social = { roast: 'المجموعة تكتب. هل أنت السبب؟', sweet: 'كيف تحب أن تبقى قريبًا من الناس؟', nerd: 'القناة الاجتماعية المفضلة وقت الفراغ:', chaos: 'استدعتك المجموعة. دورك…', opts: ['اتصل بصديق', 'اكتب ردًا طويلًا', 'أقرأ دون رد', 'أخرج بدلًا من ذلك'] };
+TEXT.ar.q.work = { roast: 'إشعار عمل؟ هاتفك سجل حضور أيضًا.', sweet: 'كيف تتوقف عن العمل بعد يوم مزدحم؟', nerd: 'نمط مقاطعة عمل شائع:', chaos: 'رئيسك في جيبك. اختر دفاعك…', opts: ['أتحقق فورًا', 'اشحن وتجاهل', 'مرّر بدلًا من ذلك', 'ضع حدًا'] };
+TEXT.ar.q.sleep = { roast: 'موعد النوم مجرد اقتراح. ما الذي يبقيك مستيقظًا؟', sweet: 'ما الذي يساعدك على الاسترخاء ليلًا؟', nerd: 'محفز شائع لوقت الشاشة الليلي:', chaos: 'القمر يراقبك. تمريرة أخيرة…', opts: ['فيديو آخر', 'التفاوض مع المنبه', 'موسيقى أو بودكاست', 'أضع الهاتف بعيدًا'] };
+TEXT.en.choice = { hint: 'Swipe left or right, or tap an answer.', left: 'Left', right: 'Right' };
+TEXT.fr.choice = { hint: 'Glisse à gauche ou à droite, ou touche une réponse.', left: 'Gauche', right: 'Droite' };
+TEXT.es.choice = { hint: 'Desliza a la izquierda o a la derecha, o toca una respuesta.', left: 'Izquierda', right: 'Derecha' };
+TEXT.ar.choice = { hint: 'اسحب يمينًا أو يسارًا، أو اضغط إجابة.', left: 'يسار', right: 'يمين' };
+TEXT.en.hold = { hint: 'Hold the button to reveal the oracle’s answer.', button: 'Hold to reveal', revealed: 'Revealed' };
+TEXT.fr.hold = { hint: 'Maintiens le bouton pour révéler la réponse de l’oracle.', button: 'Maintenir pour révéler', revealed: 'Révélé' };
+TEXT.es.hold = { hint: 'Manten pulsado el botón para revelar la respuesta del oráculo.', button: 'Mantener para revelar', revealed: 'Revelado' };
+TEXT.ar.hold = { hint: 'اضغط مع الاستمرار لكشف إجابة العرّاف.', button: 'اضغط لكشف الإجابة', revealed: 'تم الكشف' };
+TEXT.en.reflex = { hint: 'Tap the answer before the oracle closes the card.', fast: 'Fast reflexes.', slow: 'A thoughtful pause.', missed: 'The moment passed. The oracle chose for you.' };
+TEXT.fr.reflex = { hint: 'Touche la réponse avant que l’oracle ne referme la carte.', fast: 'Réflexes rapides.', slow: 'Une pause réfléchie.', missed: 'Le moment est passé. L’oracle a choisi pour toi.' };
+TEXT.es.reflex = { hint: 'Toca la respuesta antes de que el oráculo cierre la tarjeta.', fast: 'Reflejos rápidos.', slow: 'Una pausa reflexiva.', missed: 'El momento pasó. El oráculo eligió por ti.' };
+TEXT.ar.reflex = { hint: 'اضغط الإجابة قبل أن يغلق العرّاف البطاقة.', fast: 'ردود فعل سريعة.', slow: 'توقف مدروس.', missed: 'فات الموعد. اختار العرّاف عنك.' };
+TEXT.en.skip = 'Skip for now'; TEXT.fr.skip = 'Passer pour l’instant'; TEXT.es.skip = 'Omitir por ahora'; TEXT.ar.skip = 'تخطي مؤقتًا';
+TEXT.en.daily = { title: 'Daily oracle', open: 'Open today’s oracle', button: 'Daily · {n}', streak: '{n}-day streak', seen: 'Seen today · {n}-day streak', close: 'Close' };
+TEXT.fr.daily = { title: 'Oracle du jour', open: 'Ouvrir l’oracle du jour', button: 'Quotidien · {n}', streak: 'Série de {n} jours', seen: 'Vu aujourd’hui · série de {n} jours', close: 'Fermer' };
+TEXT.es.daily = { title: 'Oráculo diario', open: 'Abrir el oráculo de hoy', button: 'Diario · {n}', streak: 'Racha de {n} días', seen: 'Visto hoy · racha de {n} días', close: 'Cerrar' };
+TEXT.ar.daily = { title: 'العرّاف اليومي', open: 'افتح عرّاف اليوم', button: 'يومي · {n}', streak: 'سلسلة من {n} أيام', seen: 'رُئي اليوم · سلسلة من {n} أيام', close: 'إغلاق' };
+
+/* Phase 4: the app shell is cached locally; connection notices stay on this device. */
+TEXT.en.connection = { offline: 'Offline mode: Scroll Oracle still works on this device.', online: 'Back online.' };
+TEXT.fr.connection = { offline: 'Mode hors ligne : Scroll Oracle fonctionne toujours sur cet appareil.', online: 'De nouveau en ligne.' };
+TEXT.es.connection = { offline: 'Modo sin conexión: Scroll Oracle sigue funcionando en este dispositivo.', online: 'De nuevo en línea.' };
+TEXT.ar.connection = { offline: 'وضع عدم الاتصال: ما زال العرّاف يعمل على جهازك.', online: 'عدنا إلى الاتصال.' };
+
 /* ---------- language ---------- */
 var LANG_KEY = 'scroll-oracle-lang';
 var T = TEXT.en;
@@ -1336,7 +1430,8 @@ function labelPage() {
   $('sheetHelp').textContent = T.share.help;
   $('sheetClose').textContent = T.share.close;
   $('intro').querySelector('.mark').innerHTML = iconFor('📱');
-  updateVibe();
+  updateDailyLabel();
+  updateVibe(false);
 }
 
 /* ---------- challenge links ----------
@@ -1351,12 +1446,30 @@ function readChallenge() {
 function $(id) { return document.getElementById(id); }
 
 var feed = $('feed'), hud = $('hud'), segsEl = $('segs'), vibeEl = $('vibe'), heartBtn = $('heartBtn');
-var toastEl = $('toast'), sheet = $('sheet'), shareImg = $('shareImg'), soundBtn = $('soundBtn');
+var toastEl = $('toast'), sheet = $('sheet'), shareImg = $('shareImg'), soundBtn = $('soundBtn'), dailySheet = $('dailySheet');
+
+
+var MEMORY_KEY = 'scroll-oracle-memory';
+function loadMemory() {
+  var m = { taste: { roast: 1, sweet: 1, nerd: 1, chaos: 1 }, seen: { roast: 0, sweet: 0, nerd: 0, chaos: 0 } };
+  try {
+    var saved = JSON.parse(localStorage.getItem(MEMORY_KEY) || 'null');
+    if (saved && saved.taste && saved.seen) VOICES.forEach(function (v) {
+      if (isFinite(Number(saved.taste[v])) && Number(saved.taste[v]) > 0) m.taste[v] = Number(saved.taste[v]);
+      if (isFinite(Number(saved.seen[v])) && Number(saved.seen[v]) >= 0) m.seen[v] = Number(saved.seen[v]);
+    });
+  } catch (e) {}
+  return m;
+}
+var MEMORY = loadMemory();
+function saveMemory() {
+  try { localStorage.setItem(MEMORY_KEY, JSON.stringify({ taste: S.taste, seen: S.seen })); } catch (e) {}
+}
 
 var S = {
   started: false, age: 24, hours: 5,
-  taste: { roast: 1, sweet: 1, nerd: 1, chaos: 1 },
-  seen: { roast: 0, sweet: 0, nerd: 0, chaos: 0 },
+  taste: MEMORY.taste,
+  seen: MEMORY.seen,
   traits: {}, answers: {}, liked: 0, viewed: 0,
   cards: [], current: null,
   qOrder: shuffle(QUESTIONS.slice()), qUsed: 0,
@@ -1369,6 +1482,58 @@ try {
     navigator.getBattery().then(function (b) { S.battery = Math.round(b.level * 100); S.charging = !!b.charging; }, function () {});
   }
 } catch (e) {}
+
+function batteryAvailable() { return !!navigator.getBattery && S.battery != null; }
+function usableQid(qid) { return qid === 'battery' && !batteryAvailable() ? 'music' : qid; }
+
+var DAILY_KEY = 'scroll-oracle-daily', dailyReturnFocus = null;
+function dayKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function loadDaily() {
+  var today = dayKey(new Date()), d = { date: today, done: false, streak: 0, lastDone: '' };
+  try {
+    var saved = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null');
+    if (saved && saved.date === today) return { date: today, done: !!saved.done, streak: Math.max(0, Number(saved.streak) || 0), lastDone: saved.lastDone || '' };
+    if (saved) { d.streak = saved.done ? Math.max(0, Number(saved.streak) || 0) : 0; d.lastDone = saved.lastDone || ''; }
+  } catch (e) {}
+  return d;
+}
+var daily = loadDaily();
+function saveDaily() { try { localStorage.setItem(DAILY_KEY, JSON.stringify(daily)); } catch (e) {} }
+function dailyPerson() {
+  var hash = 0, key = daily.date || dayKey(new Date());
+  for (var i = 0; i < key.length; i++) hash = ((hash << 5) - hash + key.charCodeAt(i)) | 0;
+  var keys = Object.keys(PERSONAS);
+  return { tone: VOICES[Math.abs(hash) % VOICES.length], who: keys[Math.abs(hash >> 3) % keys.length] };
+}
+function renderDaily() {
+  if (!dailySheet || dailySheet.hidden) return;
+  var person = dailyPerson();
+  dailySheet.setAttribute('aria-label', T.daily.title);
+  $('dailyTag').innerHTML = iconFor(VM[person.tone].emoji) + ' ' + T.modes[person.tone][1];
+  $('dailyTitle').textContent = T.personas[person.who][0];
+  $('dailyText').textContent = T.personas[person.who][1];
+  $('dailyStreak').textContent = fill(daily.done ? T.daily.seen : T.daily.streak, { n: fmt(daily.streak) });
+  $('dailyClose').textContent = T.daily.close;
+}
+function updateDailyLabel() {
+  if ($('dailyIntroBtn')) $('dailyIntroBtn').innerHTML = iconFor('📅') + ' ' + fill(T.daily.button, { n: fmt(daily.streak) });
+  if ($('dailyResultBtn')) $('dailyResultBtn').textContent = T.daily.open;
+  renderDaily();
+}
+function openDaily() {
+  var now = new Date(), today = dayKey(now), yesterday = dayKey(new Date(now.getTime() - 86400000));
+  if (!daily.done) {
+    daily.streak = daily.lastDone === yesterday ? daily.streak + 1 : 1;
+    daily.lastDone = today; daily.date = today; daily.done = true; saveDaily();
+  }
+  if (dailySheet.hidden) dailyReturnFocus = document.activeElement;
+  dailySheet.hidden = false; renderDaily(); updateDailyLabel(); $('dailyClose').focus();
+}
+function closeDaily() {
+  dailySheet.hidden = true;
+  if (dailyReturnFocus && document.contains(dailyReturnFocus)) dailyReturnFocus.focus();
+  dailyReturnFocus = null;
+}
 
 var toastTimer = 0;
 function toast(msg) {
@@ -1455,7 +1620,7 @@ function updateSegs() {
     kids[i].className = 'seg' + (i < cur ? ' done' : (i === cur ? ' on' : ''));
   }
 }
-function updateVibe() {
+function updateVibe(persist) {
   var sum = VOICES.reduce(function (a, v) { return a + S.taste[v]; }, 0);
   var sorted = VOICES.slice().sort(function (a, b) { return S.taste[b] - S.taste[a]; });
   var spread = S.taste[sorted[0]] - S.taste[sorted[3]];
@@ -1467,6 +1632,7 @@ function updateVibe() {
     }).join(' ');
   }
   vibeEl.classList.remove('pulse'); void vibeEl.offsetWidth; vibeEl.classList.add('pulse');
+  if (persist !== false) saveMemory();
 }
 function setHudAccent(v) { hud.style.setProperty('--hud-accent', 'var(--' + v + ')'); setBackdropTone(v); }
 
@@ -1483,9 +1649,14 @@ function shell(c, extra) {
 }
 function makeCard(i, prev) {
   var kind = PLAN[i];
-  var c = { i: i, kind: kind, qid: prev ? prev.qid : null, entered: false, answered: false, liked: false, scored: false, rendered: false, t0: 0 };
+  var c = { i: i, kind: kind, qid: null, pair: null, answer: null, revealed: false, entered: false, answered: false, liked: false, scored: false, rendered: false, t0: 0 };
   c.voice = kind === 'result' ? topVoice(S.taste) : pickVoice(S.taste, S.seen);
-  if (kind === 'q' && !c.qid) { c.qid = S.qOrder[S.qUsed % S.qOrder.length].id; S.qUsed++; }
+  if (INTERACTIVE.indexOf(kind) >= 0) {
+    var pool = CARD_LIBRARY[c.voice].filter(function (x) { return x.kind === kind; });
+    var questionIndex = S.qUsed++, question = S.qOrder[questionIndex % S.qOrder.length];
+    var entry = pool.filter(function (x) { return x.qid === question.id; })[0] || pool[0];
+    c.qid = usableQid(entry.qid); c.pair = questionIndex % 2 ? [0, 2] : [1, 3];
+  }
   c.el = buildCardEl(c);
   return c;
 }
@@ -1494,6 +1665,9 @@ function buildCardEl(c) {
     case 'age': return ageCard(c);
     case 'hours': return hoursCard(c);
     case 'q': return questionCard(c);
+    case 'choice': return choiceCard(c);
+    case 'hold': return holdCard(c);
+    case 'reflex': return reflexCard(c);
     case 'week': case 'year': case 'tease': return interludeCard(c);
     default: return resultShell(c);
   }
@@ -1590,6 +1764,101 @@ function questionCard(c) {
   });
   return sec;
 }
+
+function scoreOption(c, k, extra) {
+  var q = QMAP[c.qid], traits = {}, source = q.opts[k][1] || {};
+  Object.keys(source).forEach(function (key) { traits[key] = (traits[key] || 0) + source[key]; });
+  if (extra) Object.keys(extra).forEach(function (key) { traits[key] = (traits[key] || 0) + extra[key]; });
+  Object.keys(traits).forEach(function (key) { S.traits[key] = (S.traits[key] || 0) + traits[key]; });
+  c.answer = k; S.answers[c.kind + ':' + q.id] = k; markAnswered(c);
+}
+function choiceCard(c) {
+  var q = QMAP[c.qid], words = T.q[c.qid], pair = c.pair || [0, 1], sec = shell(c);
+  function option(k, side) {
+    return '<button class="choice-opt" type="button" data-k="' + k + '" data-side="' + side + '"><span class="choice-dir" aria-hidden="true">' + (side ? icon('arrow-right') : icon('arrow-left')) + '</span><span>' + iconFor(q.opts[k][0]) + ' ' + words.opts[k] + '</span></button>';
+  }
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + words[c.voice] + '</h2><p class="swipe">' + T.choice.hint + '</p>' +
+    '<div class="choice-track" role="group" aria-label="' + T.aria.answers + '">' + option(pair[0], 0) + option(pair[1], 1) + '</div>' +
+    '<button class="cta quiet" type="button" data-act="next">' + T.skip + '</button></div><span class="mark" aria-hidden="true">' + iconFor(q.emoji) + '</span>';
+  function answer(k) {
+    if (c.answered) return;
+    sec.querySelectorAll('.choice-opt').forEach(function (b) { b.disabled = true; if (+b.getAttribute('data-k') === k) b.classList.add('picked'); });
+    scoreOption(c, k);
+  }
+  sec.querySelectorAll('.choice-opt').forEach(function (b) { b.addEventListener('click', function () { if (!c.suppressClick) answer(+b.getAttribute('data-k')); }); });
+  sec.querySelector('[data-act="next"]').addEventListener('click', goNext);
+  var tx = 0, ty = 0, tracking = false;
+  sec.addEventListener('touchstart', function (e) { if (c.answered) return; var t = e.touches[0]; tx = t.clientX; ty = t.clientY; tracking = true; });
+  sec.addEventListener('touchmove', function (e) {
+    if (!tracking) return; var t = e.touches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) { e.preventDefault(); sec.style.transform = 'translateX(' + (dx * 0.35) + 'px)'; }
+  }, { passive: false });
+  sec.addEventListener('touchend', function (e) {
+    if (!tracking) return; tracking = false; sec.style.transform = '';
+    var t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      c.suppressClick = true; setTimeout(function () { c.suppressClick = false; }, 350);
+      answer(dx < 0 ? pair[0] : pair[1]);
+    }
+  });
+  if (c.answered) sec.querySelectorAll('.choice-opt').forEach(function (b) { b.disabled = true; if (+b.getAttribute('data-k') === c.answer) b.classList.add('picked'); });
+  return sec;
+}
+function holdCard(c) {
+  var q = QMAP[c.qid], words = T.q[c.qid], sec = shell(c);
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + words[c.voice] + '</h2><p class="subline">' + T.hold.hint + '</p>' +
+    '<button class="hold-btn" type="button" data-act="hold"><span class="hold-fill"></span><span class="hold-label">' + T.hold.button + '</span></button>' +
+    '<div class="hold-reveal" hidden>' + iconFor(q.emoji) + ' ' + words.opts[0] + '</div>' +
+    '<button class="cta quiet" type="button" data-act="next">' + T.skip + '</button></div><span class="mark" aria-hidden="true">' + iconFor(q.emoji) + '</span>';
+  var btn = sec.querySelector('[data-act="hold"]'), fillEl = sec.querySelector('.hold-fill'), revealEl = sec.querySelector('.hold-reveal');
+  function cancelHold() {
+    if (c.revealing || c.answered) return;
+    clearTimeout(c.holdTimer); c.holdTimer = null; btn.classList.remove('holding'); fillEl.style.animation = 'none';
+  }
+  function reveal() {
+    if (c.answered || c.revealing) return;
+    clearTimeout(c.holdTimer); c.revealing = true; c.revealed = true; revealEl.hidden = false; btn.disabled = true; btn.classList.remove('holding');
+    revealEl.setAttribute('aria-live', 'polite'); feedback('answer');
+    c.holdTimer = setTimeout(function () { c.revealing = false; scoreOption(c, 0); }, reduced ? 100 : 650);
+  }
+  btn.addEventListener('pointerdown', function (e) {
+    if (c.answered || c.revealing) return; e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    btn.classList.add('holding'); fillEl.style.animation = 'none'; void fillEl.offsetWidth; fillEl.style.animation = '';
+    c.holdTimer = setTimeout(reveal, 900);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) { btn.addEventListener(name, cancelHold); });
+  btn.addEventListener('click', function (e) { if (e.detail === 0 && !c.answered) reveal(); });
+  sec.querySelector('[data-act="next"]').addEventListener('click', goNext);
+  if (c.answered || c.revealed) { revealEl.hidden = false; btn.disabled = true; }
+  return sec;
+}
+function reflexCard(c) {
+  var q = QMAP[c.qid], words = T.q[c.qid], sec = shell(c);
+  sec.innerHTML = '<div class="stage">' + chip(c) + '<h2 class="q">' + words[c.voice] + '</h2><p class="subline">' + T.reflex.hint + '</p>' +
+    '<button class="reflex-target" type="button" data-act="reflex">' + iconFor(q.emoji) + '<span>' + words.opts[0] + '</span></button>' +
+    '<p class="reflex-status" aria-live="polite"></p><button class="cta quiet" type="button" data-act="next">' + T.skip + '</button></div><span class="mark" aria-hidden="true">' + iconFor(q.emoji) + '</span>';
+  var btn = sec.querySelector('[data-act="reflex"]'), status = sec.querySelector('.reflex-status');
+  btn.addEventListener('click', function () {
+    if (c.answered) return;
+    var reaction = performance.now() - (c.reflexT0 || performance.now()); status.textContent = reaction < 900 ? T.reflex.fast : T.reflex.slow;
+    scoreOption(c, 0, reaction < 900 ? { eager: 1 } : { overthink: 1 });
+  });
+  sec.querySelector('[data-act="next"]').addEventListener('click', goNext);
+  if (c.answered) btn.disabled = true;
+  return sec;
+}
+function startReflex(c) {
+  if (c.kind !== 'reflex' || c.answered || c.reflexStarted) return;
+  c.reflexStarted = true; c.reflexT0 = performance.now();
+  c.reflexTimer = setTimeout(function () {
+    if (S.current === c && !c.answered) {
+      var status = c.el.querySelector('.reflex-status'); if (status) status.textContent = T.reflex.missed;
+      scoreOption(c, 0);
+    }
+  }, 5000);
+}
+
 function interludeText(c) { return fill(T[c.kind][c.voice], vals(compute(S.age, S.hours))); }
 function interludeCard(c) {
   var emoji = iconFor(INTERLUDES[c.kind]);
@@ -1638,7 +1907,7 @@ function ensureNext() {
 function refreshNext() {
   if (!S.current) return;
   var n = S.current.i + 1, old = S.cards[n];
-  if (old && !old.entered) {
+  if (old && !old.entered && !old.answered) {
     var c = makeCard(n, old);
     feed.replaceChild(c.el, old.el);
     S.cards[n] = c;
@@ -1678,7 +1947,7 @@ function onEnter(c) {
   if (prev && prev !== c) onLeave(prev);
   S.current = c;
   c.t0 = performance.now();
-  if (!c.entered) { c.entered = true; S.seen[c.voice]++; if (c.kind !== 'result') S.viewed++; }
+  if (!c.entered) { c.entered = true; S.seen[c.voice]++; if (c.kind !== 'result') S.viewed++; saveMemory(); }
   var isResult = c.kind === 'result';
   hud.hidden = isResult;
   feed.classList.toggle('on-result', isResult);
@@ -1686,9 +1955,10 @@ function onEnter(c) {
   heartBtn.classList.toggle('on', !!c.liked);
   heartBtn.setAttribute('aria-pressed', String(!!c.liked));
   updateSegs();
-  if (isResult) renderResult(c); else ensureNext();
+  if (isResult) renderResult(c); else { ensureNext(); startReflex(c); }
 }
 function onLeave(c) {
+  clearTimeout(c.holdTimer); clearTimeout(c.reflexTimer); c.reflexStarted = false; c.revealing = false;
   if (c.answered || c.scored || c.kind === 'result') return;
   c.scored = true;
   var secs = (performance.now() - c.t0) / 1000;
@@ -1758,20 +2028,26 @@ feed.addEventListener('click', function (e) {
 });
 
 document.addEventListener('keydown', function (e) {
-  if (!S.started) return;
-  if (!sheet.hidden) {
-    if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
+  if (!S.started && sheet.hidden && dailySheet.hidden) return;
+  if (!sheet.hidden || !dailySheet.hidden) {
+    var modal = !sheet.hidden ? sheet : dailySheet;
+    if (e.key === 'Escape') { e.preventDefault(); if (!sheet.hidden) closeSheet(); else closeDaily(); return; }
     if (e.key === 'Tab') {
       /* keep focus in the modal, including when focus somehow got behind it */
-      var f = sheet.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      var f = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
       if (!f.length) return;
       var first = f[0], last = f[f.length - 1], active = document.activeElement;
-      if (e.shiftKey && (active === first || !sheet.contains(active))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && (active === last || !sheet.contains(active))) { e.preventDefault(); first.focus(); }
+      if (e.shiftKey && (active === first || !modal.contains(active))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (active === last || !modal.contains(active))) { e.preventDefault(); first.focus(); }
     }
     return;
   }
   if (e.target.closest && e.target.closest('input, textarea')) return;
+  if (S.current && S.current.kind === 'choice' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault(); var pair = S.current.pair || [0, 1];
+    var sec = S.current.el; sec.querySelectorAll('.choice-opt').forEach(function (b) { b.disabled = true; });
+    scoreOption(S.current, e.key === 'ArrowLeft' ? pair[0] : pair[1]); return;
+  }
   if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goNext(); }
   else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goPrev(); }
 });
@@ -1891,6 +2167,7 @@ function renderResult(c) {
     '<section class="sec"><h3>' + T.barsTitle + '</h3><div class="bars">' + bars + '</div></section>' +
     '<div class="actions"><button class="cta" id="challengeBtn" type="button">' + (navigator.share ? T.share.challenge : T.share.copy) + '</button>' +
     '<button class="cta quiet" id="imageBtn" type="button">' + (canShareImage ? T.share.image : T.share.card) + '</button>' +
+    '<button class="cta quiet" id="dailyResultBtn" type="button">' + T.daily.open + '</button>' +
     '<button class="cta quiet" id="againBtn" type="button">' + T.share.again + '</button></div>' +
     '<p class="fine">' + T.share.hint + '</p>' +
     '<section class="wheel-sec"><h3>' + T.wheelTitle + '</h3>' +
@@ -1907,6 +2184,7 @@ function renderResult(c) {
   $('challengeBtn').addEventListener('click', sendChallenge);
   $('imageBtn').addEventListener('click', sendImage);
   $('againBtn').addEventListener('click', playAgain);
+  $('dailyResultBtn').addEventListener('click', openDaily);
   initWheel();
   /* browsers only open the share menu right after a tap, so have the picture ready before it, once the counter has stopped */
   if (canShareImage) setTimeout(function () { if (S.last === L) makeShareFile(L, function () {}); }, 2200);
@@ -2096,6 +2374,9 @@ function spin() {
 }
 
 /* ---------- boot ---------- */
+$('dailyIntroBtn').addEventListener('click', openDaily);
+$('dailyClose').addEventListener('click', closeDaily);
+dailySheet.addEventListener('click', function (e) { if (e.target === dailySheet) closeDaily(); });
 soundBtn.addEventListener('click', function () {
   S.muted = !S.muted;
   try { localStorage.setItem('scroll-oracle-muted', S.muted ? '1' : '0'); } catch (e) {}
@@ -2114,6 +2395,15 @@ window.addEventListener('hashchange', function () { S.vs = readChallenge(); labe
 S.vs = readChallenge();
 initAmbient();
 setLang(firstLang());
+
+/* Offline support is progressive: unsupported or insecure contexts simply use the network. */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}
+window.addEventListener('offline', function () { toast(T.connection.offline); });
+window.addEventListener('online', function () { toast(T.connection.online); });
 })();
 </script>
 
