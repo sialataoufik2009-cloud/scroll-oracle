@@ -344,6 +344,9 @@ button { font-family: inherit; }
 .reflex-target .icon { width: 42px; height: 42px; color: var(--accent); }
 .reflex-status { min-height: 1.4em; margin: 0; color: var(--accent); font-weight: 700; }
 .daily-link { align-self: flex-start; padding: 4px 0; border: 0; background: transparent; color: var(--muted); font: 700 0.82rem/1.3 var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; touch-action: manipulation; }
+.intro-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.hub-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
+.hub-link .icon { width: 1em; height: 1em; }
 .daily-in h2 { margin: 0; color: var(--ink); font: 900 1.8rem/1.15 var(--font-display); text-align: center; }
 .daily-in p { margin: 0; }
 @media (max-width: 359px) { .choice-track { grid-template-columns: 1fr; } .choice-opt { min-height: 86px; } }
@@ -439,7 +442,10 @@ button { font-family: inherit; }
       </ul>
       <button class="cta" id="startBtn" type="button">Start scrolling ↑</button>
       <p class="fine" id="introFine">Everything runs on your device. Nothing you tap is sent anywhere. Your language, sound choice and taste are saved only on this device.</p>
-      <button class="daily-link" id="dailyIntroBtn" type="button"></button>
+      <div class="intro-links">
+        <button class="daily-link" id="dailyIntroBtn" type="button">Daily · 0</button>
+        <a class="daily-link hub-link" href="./hub.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg>Hub</a>
+      </div>
     </div>
     <span class="mark" aria-hidden="true"></span>
   </section>
@@ -459,13 +465,14 @@ button { font-family: inherit; }
 <div class="sheet" id="dailySheet" role="dialog" aria-modal="true" aria-label="Daily oracle" hidden>
   <div class="sheet-in daily-in">
     <span class="chip" id="dailyTag"></span>
-    <h2 id="dailyTitle"></h2>
+    <h2 id="dailyTitle">Daily oracle</h2>
     <p id="dailyText"></p>
     <p id="dailyStreak"></p>
     <button class="cta quiet" id="dailyClose" type="button">Close</button>
   </div>
 </div>
 
+<script src="./oracle-library.js"></script>
 <script>
 (function () {
 'use strict';
@@ -608,30 +615,12 @@ function drawIcon(g, value, x, y, size, color) {
 }
 
 /* Emoji, colours and scoring. The words are in TEXT, further down. */
-var VM = {
-  roast: { emoji: '🔥', hex: '#ff5a45' },
-  sweet: { emoji: '💖', hex: '#ff9bd2' },
-  nerd: { emoji: '📊', hex: '#59dcff' },
-  chaos: { emoji: '🌀', hex: '#e6ff3d' }
-};
+var VM = window.ScrollOracleLibrary.VM;
 var PLAN = ['age', 'hours', 'week', 'q', 'choice', 'year', 'hold', 'reflex', 'tease', 'result'];
 var INTERACTIVE = ['q', 'choice', 'hold', 'reflex'];
 var CARD_LIBRARY = {};
 
-var QUESTIONS = [
-  { id: 'wake', emoji: '⏰', opts: [['📱', { early: 2 }], ['🚽', { early: 1 }], ['😴', { snooze: 2 }], ['🧘', { monk: 2 }]] },
-  { id: 'battery', emoji: '🔋', opts: [['🪫', { anxious: 2 }], ['🟡', { anxious: 1 }], ['🟢', { planner: 1 }], ['🔌', { planner: 2 }]] },
-  { id: 'notif', emoji: '🔔', opts: [['✨', { tidy: 2 }], ['📚', { tidy: 1 }], ['🐉', { hoard: 2 }], ['🔕', { monk: 1 }]] },
-  { id: 'text', emoji: '💬', opts: [['⚡', { eager: 2 }], ['✍️', { overthink: 2 }], ['👻', { ghost: 2 }], ['📞', { squad: 2 }]] },
-  { id: 'public', emoji: '🚶', opts: [['🌤️', { monk: 1 }], ['🗓️', {}], ['🤷', { doom: 2 }], ['🚧', { doom: 2 }]] },
-  { id: 'night', emoji: '🌙', opts: [['1️⃣', {}], ['5️⃣', { night: 1 }], ['🔟', { night: 2 }], ['🌅', { night: 2 }]] }
-];
-QUESTIONS.push(
-  { id: 'music', emoji: '🎵', opts: [['🎧', { eager: 1 }], ['🔇', { monk: 2 }], ['📻', { night: 1 }], ['🎮', { eager: 2 }]] },
-  { id: 'social', emoji: '👥', opts: [['📞', { squad: 2 }], ['✍️', { overthink: 2 }], ['👻', { ghost: 2 }], ['🌤️', { monk: 1 }]] },
-  { id: 'work', emoji: '💼', opts: [['⏰', { planner: 2 }], ['🔋', { anxious: 1 }], ['😴', { snooze: 2 }], ['⚡', { eager: 2 }]] },
-  { id: 'sleep', emoji: '😴', opts: [['🌙', { night: 2 }], ['⏰', { snooze: 1 }], ['📱', { eager: 1 }], ['🧘', { monk: 2 }]] }
-);
+var QUESTIONS = window.ScrollOracleLibrary.QUESTIONS;
 VOICES.forEach(function (tone) {
   CARD_LIBRARY[tone] = [];
   QUESTIONS.forEach(function (q) { INTERACTIVE.forEach(function (kind) { CARD_LIBRARY[tone].push({ qid: q.id, kind: kind, voice: tone }); }); });
@@ -640,10 +629,7 @@ var QMAP = {};
 QUESTIONS.forEach(function (q) { QMAP[q.id] = q; });
 
 var INTERLUDES = { week: '💼', year: '📆', tease: '🔮' };
-var PERSONAS = {
-  ghost: '👻', anxious: '🪫', night: '🌙', hoard: '🐉', overthink: '✍️', monk: '🧘', doom: '🚶', early: '🌅',
-  snooze: '⏰', eager: '⚡', squad: '🗳️', tidy: '✨', planner: '🔋', screen: '🐲', unicorn: '🦄', casual: '🙂'
-};
+var PERSONAS = window.ScrollOracleLibrary.PERSONAS;
 var WHEEL = ['📲', '⏳', '🐸', '👀', '☎️', '😴', '🧑‍🤝‍🧑', '💀'];
 var WCOL = ['#ff7a5c', '#ffb3df', '#7fe5ff', '#eaff6a', '#ff9f4a', '#b8a2ff', '#7ff0b0', '#ffd84d'];
 
@@ -1353,6 +1339,12 @@ TEXT.en.connection = { offline: 'Offline mode: Scroll Oracle still works on this
 TEXT.fr.connection = { offline: 'Mode hors ligne : Scroll Oracle fonctionne toujours sur cet appareil.', online: 'De nouveau en ligne.' };
 TEXT.es.connection = { offline: 'Modo sin conexión: Scroll Oracle sigue funcionando en este dispositivo.', online: 'De nuevo en línea.' };
 TEXT.ar.connection = { offline: 'وضع عدم الاتصال: ما زال العرّاف يعمل على جهازك.', online: 'عدنا إلى الاتصال.' };
+
+/* Oracle Duels entry point; the original screen-time challenge remains unchanged. */
+TEXT.en.duel = { challenge: 'Challenge a friend · Oracle Duels' };
+TEXT.fr.duel = { challenge: 'Défier un ami · Duels Oracle' };
+TEXT.es.duel = { challenge: 'Retar a un amigo · Duelos Oracle' };
+TEXT.ar.duel = { challenge: 'تحَدَّ صديقًا · منافسات العرّاف' };
 
 /* ---------- language ---------- */
 var LANG_KEY = 'scroll-oracle-lang';
@@ -2165,7 +2157,8 @@ function renderResult(c) {
     '<div><b>' + iconFor('🌍') + ' ' + fmt(s.laps) + '</b><span>' + T.laps + '</span></div></section>' +
     '<section class="sec"><h3>' + T.noticedTitle + '</h3><ul class="noticed">' + notes + '</ul></section>' +
     '<section class="sec"><h3>' + T.barsTitle + '</h3><div class="bars">' + bars + '</div></section>' +
-    '<div class="actions"><button class="cta" id="challengeBtn" type="button">' + (navigator.share ? T.share.challenge : T.share.copy) + '</button>' +
+    '<div class="actions"><button class="cta" id="duelBtn" type="button">' + T.duel.challenge + '</button>' +
+    '<button class="cta quiet" id="challengeBtn" type="button">' + (navigator.share ? T.share.challenge : T.share.copy) + '</button>' +
     '<button class="cta quiet" id="imageBtn" type="button">' + (canShareImage ? T.share.image : T.share.card) + '</button>' +
     '<button class="cta quiet" id="dailyResultBtn" type="button">' + T.daily.open + '</button>' +
     '<button class="cta quiet" id="againBtn" type="button">' + T.share.again + '</button></div>' +
@@ -2182,6 +2175,7 @@ function renderResult(c) {
   feedback('result');
   fireConfetti(tone);
   $('challengeBtn').addEventListener('click', sendChallenge);
+  $('duelBtn').addEventListener('click', function () { location.href = './duels.html#new=' + L.tone + '-' + L.who; });
   $('imageBtn').addEventListener('click', sendImage);
   $('againBtn').addEventListener('click', playAgain);
   $('dailyResultBtn').addEventListener('click', openDaily);
